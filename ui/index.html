@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VirtualRoom Launcher</title>
+  <link rel="stylesheet" href="launcher.css">
+  <script src="bridge.js" defer></script>
+  <script src="launcher.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 42" width="36" height="38" aria-hidden="true">
+        <path fill="#9af5d9" d="m20 1 17 9.6-6.7 3.9L20 8.7 9.7 14.5 3 10.6Z"/>
+        <path fill="#54c9bc" d="m3 14.5 6.7 3.9v9.1l7.4 4.2v7.7L3 31.3Z"/>
+        <path fill="#92efd2" d="m37 14.5-6.7 3.9v9.1l-7.4 4.2v7.7L37 31.3Z"/>
+        <path fill="#ebfff5" d="m12.6 16.8 7.4-4.2 7.4 4.2L20 21Zm.1 3.7 5.8 3.4v4.9l-5.8-3.4Zm14.6 0-5.8 3.4v4.9l5.8-3.4Z"/>
+      </svg>
+      <span>VirtualRoom</span>
+    </div>
+    <span id="offline" class="notice" hidden><i data-icon="offline"></i><span data-t="offline"></span></span>
+    <button id="refresh" class="flat" data-action="check"><i data-icon="sync"></i><span></span></button>
+    <button id="settings" class="flat"><i data-icon="settings"></i><span data-t="settings"></span></button>
+  </header>
+  <div class="workspace">
+    <aside>
+      <div class="library-heading"><h1 data-t="library"></h1><span id="count"></span></div>
+      <label class="search"><i data-icon="search"></i><input id="query" type="search" autocomplete="off" spellcheck="false"></label>
+      <div class="filters">
+        <button id="all" aria-pressed="true" data-t="all"></button>
+        <button id="installed" aria-pressed="false" data-t="installed"></button>
+      </div>
+      <nav id="games"></nav>
+      <button id="launcher" class="flat">
+        <i data-icon="layers"></i><span><strong id="launcher-version"></strong><small id="launcher-status"></small></span><i data-icon="chevron"></i>
+      </button>
+    </aside>
+    <main>
+      <div id="error-box" hidden role="alert">
+        <i data-icon="warning"></i><span id="error"></span>
+        <button id="dismiss" data-label="dismiss"><i data-icon="close"></i></button>
+      </div>
+      <section id="empty">
+        <i data-icon="search"></i><h2 id="empty-title" data-t="loading"></h2><button id="reset" class="secondary" hidden></button>
+      </section>
+      <article hidden>
+        <section class="hero">
+          <svg class="traveller" viewBox="0 0 512 512" aria-hidden="true">
+            <defs>
+              <clipPath id="outline">
+                <path d="M40 466 30 441 51 408 59 398 47 371 78 341 58 319 65 293 98 258 87 214 109 183 128 158 157 90 175 68 207 51 259 33 276 34 348 60 383 77 402 98 418 131 410 171 410 191 402 198 429 260 434 287 420 302 398 332 383 344 405 368 436 389 436 405 462 445 456 512 48 512Z"/>
+              </clipPath>
+            </defs>
+            <image href="T_FieldJournal.png" width="1536" height="1024" clip-path="url(#outline)"/>
+          </svg>
+          <div class="copy">
+            <div class="kicker"><span id="genre"></span></div>
+            <h2 id="title"></h2>
+            <p id="description"></p>
+            <div class="actions">
+              <button id="primary" class="primary"></button>
+              <button id="update" class="secondary" data-action="update" hidden><i data-icon="download"></i><span data-t="update"></span></button>
+              <button id="manage" class="secondary" data-label="manage" hidden><i data-icon="more"></i></button>
+            </div>
+            <p id="install-note" hidden></p>
+          </div>
+        </section>
+        <section class="meta">
+          <div><i data-icon="screen"></i><span><small data-t="platform"></small><strong id="platform"></strong></span></div>
+          <div><i data-icon="layers"></i><span><small id="version-label"></small><strong id="version"></strong></span></div>
+          <div><i data-icon="drive"></i><span><small data-t="size"></small><strong id="size"></strong></span></div>
+        </section>
+        <section id="gallery">
+          <h3 data-t="screens"></h3>
+          <div class="shots">
+            <button><img src="QingquanValley-FromRefuge.png" alt=""><i data-icon="expand"></i></button>
+            <button><img src="QingquanOcean-Walking.png" alt=""><i data-icon="expand"></i></button>
+            <button><img src="QingquanOcean-Island.png" alt=""><i data-icon="expand"></i></button>
+          </div>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <footer hidden>
+    <div class="meter">
+      <div><strong id="transfer-name"></strong><span id="amount"></span></div>
+      <progress id="bar" max="100"></progress>
+    </div>
+    <button id="pause" class="secondary"></button>
+    <button class="flat" data-label="cancelJob" data-action="cancel"><i data-icon="close"></i></button>
+  </footer>
+  <div id="toast" role="status" hidden></div>
+
+  <dialog id="options">
+    <h2><span data-t="settings"></span><button data-label="close" data-close><i data-icon="close"></i></button></h2>
+    <label class="setting"><span data-t="language"></span><select id="language"><option value="en">English</option><option value="zh-Hant">正體中文</option></select></label>
+    <label class="setting"><span data-t="autoGame"></span><input id="autoGame" type="checkbox" role="switch"></label>
+    <label class="setting"><span data-t="autoLauncher"></span><input id="autoLauncher" type="checkbox" role="switch"></label>
+    <div class="setting"><span><strong id="self-version"></strong><small id="self-status"></small></span><button id="self-update" class="secondary"></button></div>
+    <div class="path"><small data-t="folder"></small><span id="folder"></span></div>
+  </dialog>
+  <dialog id="tools">
+    <h2><span data-t="manage"></span><button data-label="close" data-close><i data-icon="close"></i></button></h2>
+    <p class="game-name"></p>
+    <button class="secondary" data-action="repair"><i data-icon="shield"></i><span data-t="repair"></span></button>
+    <button class="secondary danger" id="remove"><i data-icon="trash"></i><span data-t="uninstall"></span></button>
+  </dialog>
+  <dialog id="confirm">
+    <h2 data-t="confirm"></h2><p class="game-name"></p><p data-t="confirmText"></p>
+    <div class="actions">
+      <button class="secondary" data-close data-t="cancel" autofocus></button>
+      <button class="secondary danger" data-action="uninstall" data-t="uninstall"></button>
+    </div>
+  </dialog>
+  <dialog id="viewer">
+    <img id="large-image" alt="">
+    <div>
+      <button id="prev" data-label="prev"><i data-icon="chevron"></i></button><span id="caption"></span>
+      <button id="next" data-label="next"><i data-icon="chevron"></i></button>
+      <button data-label="close" data-close><i data-icon="close"></i></button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Keep the bytes of signed application payloads consistent across hosts.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.pdf binary

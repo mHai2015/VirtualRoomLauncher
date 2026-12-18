@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="500" viewBox="0 0 1100 500">
+  <defs>
+    <linearGradient id="sky" x2=".25" y2="1">
+      <stop stop-color="#1d6266"/><stop offset=".35" stop-color="#75b8ad"/><stop offset=".64" stop-color="#ffce83"/><stop offset="1" stop-color="#b67853"/>
+    </linearGradient>
+    <radialGradient id="haze"><stop stop-color="#fff9aa" stop-opacity=".95"/><stop offset="1" stop-color="#ffdc89" stop-opacity="0"/></radialGradient>
+    <path id="pine" d="M0 0 -3 14 -1 13 -7 25 -3 23 -13 39 -8 37 -17 54 -11 52 -21 69 -14 66 -22 84 -11 80 -27 100 -3 97 -3 125 3 125 3 97 26 100 16 83 21 86 12 65 19 70 10 51 16 55 8 37 14 41 4 24 7 27 2 13 4 15Z"/>
+    <g id="trees"><use href="#pine" transform="translate(0 50) scale(.74)"/><use href="#pine" transform="translate(32 19)"/><use href="#pine" transform="translate(61 64) scale(.55)"/><use href="#pine" transform="translate(84 37) scale(.85)"/></g>
+    <path id="bird" d="M0 0Q10 -4 18 4Q23 -5 34 -6Q24 -4 18 9Q11 1 0 0"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1100v500H0z"/>
+  <circle cx="755" cy="214" r="330" fill="url(#haze)"/>
+  <circle cx="755" cy="214" r="150" fill="#fff8c4" opacity=".85"/>
+  <circle cx="755" cy="214" r="166" fill="none" stroke="#fff4bb" stroke-width="1.2" opacity=".6"/>
+  <path fill="#fff9ce" opacity=".45" d="m415 130 69-12 20 1 31-8 23 1 25-4 76 4-85 4-18 3-49 2-22 5zm124 42 71-10 45-1 16-4 107 1-29 4 44 1-64 4-101 1-9 2zm317-88 56-4 48-8 36 1 48-9 20 2 36-9v17l-90 4-34 5z"/>
+  <g fill="#276769"><use href="#bird" transform="translate(552 87) scale(.78)"/><use href="#bird" transform="translate(588 65) scale(.52)"/><use href="#bird" transform="translate(619 93) scale(.37)"/></g>
+  <path fill="#6b9990" d="M280 328 411 177 454 209 497 163 531 195 548 192 580 220 649 249 742 228 817 261 935 164 948 166 981 138 1100 222V500H280Z"/>
+  <path fill="#eac586" d="m497 163 34 32 17-3 32 28 69 29-94-19-15-20-29-4-6-25-18 14zm421 16 17-15 13 2 33-28-11 32-26 3-19 17z"/>
+  <path fill="#38797a" d="m207 139 96-19 97 74 28 3 81 50 65-13 47 32 129 20 130-80 57 10 99-82 64-20v386H207Z"/>
+  <g fill="#286469"><use href="#trees" transform="translate(570 232) scale(.5)"/><use href="#trees" transform="translate(624 274) scale(.4)"/><use href="#trees" transform="translate(510 214) scale(.64)"/></g>
+  <path fill="#22595d" d="M240 220 461 246 548 284 654 302 832 316 1100 233V500H240Z"/>
+  <path fill="#81b4a6" d="M400 307H900L830 399H400Z"/>
+  <path fill="#1a454d" d="M250 276C470 305 561 288 640 336L802 350V500H250Z"/>
+  <g fill="#163d46"><use href="#trees" transform="translate(366 162) scale(1.3)"/><use href="#trees" transform="translate(496 225) scale(.95)"/><use href="#trees" transform="translate(586 290) scale(.6)"/><use href="#trees" transform="translate(1023 67) scale(1.8)"/></g>
+  <path fill="#0c2831" d="M0 195 380 288 566 383 700 409 999 318 1100 251V500H0Z"/>
+</svg>

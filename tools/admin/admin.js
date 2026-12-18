@@ -1,0 +1,544 @@
+'use strict';
+
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const draft = $('#draft').elements;
+const confirmInput = $('#decision').elements.namedItem('confirm');
+const directoryInput = $('#archive-directory');
+const platformName = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+const token = location.hash.slice(1) || sessionStorage.getItem('session');
+if (token) sessionStorage.setItem('session', token);
+history.replaceState(null, '', '/');
+
+const icons = {
+  search: 'M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
+  refresh: 'M3 4v6h6 M4 9a8.5 8.5 0 1 1 0 6',
+  plus: 'M5 12h14 M12 5v14',
+  x: 'M5 5l14 14 M5 19 19 5',
+  folder: 'M2 19V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z',
+  layers: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+  key: 'M10 11a6 6 0 1 1 4 4l-2 2h-2v2H8v2H3v-4z M16 8h.1',
+  parcel: 'M3 7 12 2l9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5v4',
+  archive: 'M3 3h18v5H3z M5 8v12h14V8 M12 11v6 M9 14l3 3 3-3',
+  restore: 'M3 3h18v5H3z M5 8v12h14V8 M12 11v6 M9 14l3-3 3 3',
+  upload: 'M12 15V3 M6 9l6-6 6 6 M3 15v5h18v-5'
+};
+for (const item of all('[data-icon]')) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const path = document.createElementNS(ns, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', icons[item.dataset.icon]);
+  svg.append(path);
+  item.append(svg);
+}
+
+let state;
+let selected;
+let filter = 'all';
+let editing;
+let decision;
+let busy = false;
+
+function node(tag, value, className) {
+  const item = document.createElement(tag);
+  if (value !== undefined) item.textContent = value;
+  if (className) item.className = className;
+  return item;
+}
+
+function size(bytes) {
+  const scale = Math.min(4, Math.max(0, Math.floor(Math.log2(bytes || 1) / 10)));
+  return Number((bytes / 1024 ** scale).toFixed(2)) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][scale];
+}
+
+async function api(action, data = {}) {
+  const response = await fetch('/api/' + action, {
+    method: 'POST', body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function explain(text) {
+  const hints = [
+    ['Failed to fetch', '本機後台連線中斷。請檢查終端機並重新開啟網址。'],
+    ['Source changed', '封裝已變更，請重新檢查封裝。'],
+    ['Catalog changed', '發行目錄已有變更，請重新整理。'],
+    ['Archive directory and feed', '存檔位置必須與發行目錄分開，兩者不可相同或互相包含。'],
+    ['Expected an existing archive directory', '找不到存檔資料夾。請確認磁碟已連接並選擇完整的存檔路徑。'],
+    ['Missing or invalid archive.json', '請選取直接包含 archive.json 的存檔資料夾。'],
+    ['Archive signature or game identity mismatch', '存檔簽章或遊戲記錄不符。請核對資料夾名稱與版本。'],
+    ['Missing or linked archive directory', '找不到必要的資料夾或遇到連結。請核對清單與下載區塊。'],
+    ['Missing or corrupt object', '缺少發行檔案或內容已損毀。請檢查來源及存檔備份。'],
+    ['Corrupt object', '檔案雜湊驗證失敗。請從可信備份還原檔案。'],
+    ['ENOSPC', '磁碟空間不足。請確認發行目錄及存檔磁碟有足夠空間。'],
+    ['Missing or empty entry', '找不到啟動檔或檔案為空，請使用相對於封裝目錄的路徑。'],
+    ['Source and feed must be disjoint', '請選擇獨立的封裝目錄，與發行目錄分開存放。'],
+    ['Invalid version', '版本須以英文字母或數字開頭，可包含 . + _ - 及英數字。'],
+    ['Cannot verify existing catalog', '目錄驗簽或格式檢查失敗，請確認公鑰與目錄來源，勿手動修改 JSON。'],
+    ['Cannot read the signing key', '無法讀取私鑰。請鎖定簽署後重新選擇私鑰。'],
+    ['Keep the signing key', '私鑰必須存放在封裝與發行目錄之外。']
+  ];
+  return hints.find(([prefix]) => text.startsWith(prefix))?.[1] || text;
+}
+
+function message(text, error = false) {
+  const banner = $('#message');
+  banner.hidden = !text;
+  banner.classList.remove('warning');
+  banner.classList.toggle('error', error);
+  banner.textContent = text;
+  if (text) banner.scrollIntoView({ block: 'nearest' });
+}
+
+async function run(task) {
+  if (busy) return;
+  busy = true;
+  message('');
+  for (const el of all('dialog .error')) el.hidden = true;
+  const modal = $('dialog[open]');
+  if (modal) modal.setAttribute('aria-busy', 'true');
+  try {
+    await task();
+  } catch (error) {
+    const text = explain(error.message);
+    const problem = $('dialog[open] .error');
+    if (problem) {
+      problem.hidden = false;
+      problem.textContent = text;
+      problem.scrollIntoView({ block: 'nearest' });
+    } else message(text, true);
+  } finally {
+    busy = false;
+    modal?.removeAttribute('aria-busy');
+  }
+}
+
+function current() {
+  return state.games.find(game => game.id === selected);
+}
+
+function statusLabel(game) {
+  if (game.archive) return '已封存';
+  return game.listed ? '已上架' : '已下架';
+}
+
+// A stored game is still unlisted and should remain visible in both filters.
+function matchesStatus(game) {
+  if (filter === 'archived') return Boolean(game.archive);
+  return filter === 'all' || game.listed === (filter === 'live');
+}
+
+function renderList() {
+  const query = $('#search').value.toLowerCase().trim();
+  const games = state.games.filter(g => matchesStatus(g) &&
+    [g.id, g.title].some(s => s.toLowerCase().includes(query)));
+  for (const tab of all('[data-filter]')) tab.setAttribute('aria-pressed', tab.dataset.filter === filter);
+  $('#count').textContent = state.games.length;
+  if (!games.some(g => g.id === selected)) selected = games[0]?.id;
+  const list = $('#games');
+  list.replaceChildren();
+  if (!games.length) list.append(node('p', state.games.length ? '沒有符合的遊戲' : '目錄空白'));
+  for (const item of games) {
+    const button = node('button');
+    button.setAttribute('aria-current', item.id === selected);
+    button.title = item.title + ' · ' + item.id;
+    const room = item.id === 'myvirtualroom';
+    const shade = ['amber', 'lilac', ''][item.id.charCodeAt(0) % 3];
+    const avatar = node('b', room ? '' : Array.from(item.title)[0]?.toUpperCase(), room ? 'room' : shade);
+    avatar.setAttribute('aria-hidden', 'true');
+    const title = node('span', item.title);
+    title.append(node('small', statusLabel(item) + ' · ' + item.releases.length + ' 個版本'));
+    button.append(avatar, title, node('i', '', item.archive ? 'archived' : item.listed ? 'live' : ''));
+    button.onclick = () => {
+      selected = item.id;
+      renderList();
+      $('#games [aria-current=true]')?.focus({ preventScroll: true });
+    };
+    list.append(button);
+  }
+  $('#empty').hidden = Boolean(selected);
+  $('#empty h1').textContent = state.games.length ? '沒有符合的遊戲' : '尚無遊戲';
+  $('#empty p').textContent = state.games.length ? '請調整搜尋文字或上架狀態。'
+    : state.revision === 'empty' ? '此處尚無 catalog.json。若已有遊戲，請先還原完整發行目錄。首次發行請選「新增遊戲」。'
+      : '使用「新增遊戲」選擇第一份封裝。';
+  if (state.zip.onlineOnly) {
+    $('#empty h1').textContent = '產生連線安裝包';
+    $('#empty p').textContent = '點「發行 ZIP」驗證公開發行目錄並打包啟動器。管理遊戲請以 --out 指定已同步的本機目錄。';
+  }
+  $('#detail').hidden = !selected;
+  if (selected) renderDetail(current());
+}
+
+function renderDetail(game) {
+  const archived = Boolean(game.archive);
+  $('#hero').classList.toggle('room', game.id === 'myvirtualroom');
+  $('#badge').classList.toggle('live', game.listed);
+  $('#badge').classList.toggle('archived', archived);
+  $('#badge').textContent = statusLabel(game);
+  $('#title').textContent = game.title;
+  $('#game-id').textContent = game.id;
+  $('#description').textContent = game.description;
+  $('#description').hidden = !game.description;
+  $('#release').hidden = !game.listed;
+  $('#visibility').hidden = archived;
+  $('#archive').hidden = game.listed || archived;
+  $('#restore').hidden = !archived;
+  $('#archive-info').hidden = !archived;
+  if (archived) {
+    const date = $('#archive-date');
+    date.dateTime = game.archive.createdAt;
+    date.textContent = '封存於 ' + new Date(game.archive.createdAt).toLocaleString('zh-Hant');
+    $('#archive-folder').textContent = game.archive.folder;
+  }
+  $('#visibility').textContent = game.listed ? '下架遊戲' : '重新上架';
+  $('#visibility').className = game.listed ? 'danger' : 'primary';
+  $('#impact').textContent = archived
+    ? '遊戲仍維持下架。請先從下列存檔還原所有版本，再決定是否重新上架。'
+    : game.listed ? '下架會影響所有平台與頻道。玩家已安裝的副本仍可遊玩。'
+      : '所有版本都在本機發行目錄。可遷移到其他目錄保存，或直接重新上架。';
+  $('#versions').textContent = game.releases.length;
+  const rows = $('#history');
+  rows.replaceChildren();
+  const order = release => release.platform + '/' + release.channel;
+  const seen = new Set();
+  const releases = [...game.releases].sort((a, b) => order(a).localeCompare(order(b)) || b.build - a.build);
+  for (const release of releases) {
+    const row = node('tr');
+    const version = node('td', release.version);
+    if (!seen.has(order(release))) version.append(node('span', '最新', 'latest'));
+    seen.add(order(release));
+    if (release.base) version.append(node('span', '基礎版'));
+    row.append(version, node('td', platformName[release.platform]), node('td', release.channel),
+      node('td', release.build), node('td', size(release.size)));
+    rows.append(row);
+  }
+}
+
+function renderKey() {
+  $('#identity').textContent = state.canSign ? '可簽署發行' : '唯讀模式';
+  $('#key').textContent = state.canSign ? '鎖定簽署' : '選擇發行私鑰';
+  $('#fingerprint').textContent = '公鑰指紋  ' + state.fingerprint.slice(0, 16);
+  $('#fingerprint').title = state.fingerprint;
+  $('#sign-hint').hidden = state.canSign;
+}
+
+async function unlock() {
+  if (state.canSign) return true;
+  const result = await api('browse', { kind: 'key' });
+  if (result.canceled) return false;
+  state.canSign = result.canSign;
+  renderKey();
+  return true;
+}
+
+async function refresh(resume = true) {
+  state = await api('state');
+  $('#zip').disabled = false;
+  $('#add').disabled = $('#key').disabled = state.zip.onlineOnly;
+  $('#feed-label').textContent = state.zip.onlineOnly ? '公開發行目錄' : '本機發行目錄';
+  $('#feed').textContent = state.feed ?? (state.zip.onlineSource || '請在「發行 ZIP」中指定網址。');
+  $('#channel').textContent = state.channel;
+  $('#scope').textContent = state.zip.onlineOnly ? '目前僅提供連線打包，不會建立本機目錄。' : state.custom
+    ? '此目錄與啟動器來源分開。部署時先同步區塊和清單，最後切換 catalog.json。'
+    : '啟動器成功重新整理後生效。此工具只寫入本機，不會上傳。';
+  renderKey();
+  renderList();
+  if (resume && state.job?.state === 'running') await follow(state.job);
+  else if (resume && state.job?.action === 'zip' && state.job.state === 'done') zipResult(state.job.result);
+}
+
+function updateZipMode() {
+  const online = $('#zip-online').checked;
+  $('#zip-local').hidden = online;
+  $('#zip-web').hidden = !online;
+  $('#zip-source').required = online;
+  $('#zip-source').disabled = !online;
+  $('#zip-build').disabled = online ? !$('#zip-source').value.trim() : !$('#zip-empty').hidden;
+  $('#zip-dialog .error').hidden = true;
+}
+
+function openZip() {
+  const { version, build, arch, onlineSource, onlineOnly } = state.zip;
+  $('#zip-platform').textContent = platformName[state.platform] + ' · ' + arch;
+  $('#zip-version').textContent = [version, build && 'Build ' + build, state.channel].filter(Boolean).join(' · ');
+  $('#zip-offline').disabled = onlineOnly;
+  $('#zip-offline').checked = !state.remote;
+  $('#zip-online').checked = state.remote;
+  $('#zip-source').value = onlineSource;
+  const eligible = state.games.filter(game => game.listed && game.releases.some(release =>
+    release.platform === state.platform && release.channel === state.channel));
+  $('#zip-count').textContent = '可安裝的上架遊戲 · ' + eligible.length + ' 款';
+  $('#zip-games').replaceChildren(...eligible.map(game => node('span', game.title)));
+  $('#zip-empty').hidden = eligible.length > 0;
+  updateZipMode();
+  $('#zip-dialog').showModal();
+}
+
+function zipResult({ file, checksumFile, sha256, size: bytes, online, games }) {
+  message((online ? '連線' : '離線') + '安裝包已產生 · ' + size(bytes) + ' · 可安裝 ' + games.length + ' 款遊戲');
+  const summary = node('dl');
+  for (const [key, value] of [['ZIP', file], ['校驗檔', checksumFile], ['SHA-256', sha256]]) {
+    const detail = node('dd');
+    detail.append(node('code', value));
+    summary.append(node('dt', key), detail);
+  }
+  $('#message').append(summary, node('p', '請將 ZIP 及校驗檔提供給玩家。解壓縮整個資料夾後即可啟動。'));
+}
+
+function lane() {
+  return (editing?.releases || []).filter(r => r.platform === draft.platform.value && r.channel === draft.channel.value);
+}
+
+function suggest() {
+  const releases = lane();
+  const max = Math.max(0, ...releases.map(r => r.build));
+  draft.build.min = draft.build.value = String(max + 1);
+  draft.base.checked = !max;
+  const channel = draft.channel.value === state.channel ? '' : ' 此頻道與目前啟動器設定不同。';
+  $('#build-help').textContent = (max ? '目前最高 Build 為 ' + max + '，請使用更大的整數。' : '此平台和頻道的首個 Build 可從 1 開始。') + channel;
+}
+
+function openEditor(game) {
+  editing = game;
+  $('#draft').reset();
+  $('#edit-title').textContent = game ? '發佈新版本' : '新增遊戲';
+  draft.title.value = game?.title || '';
+  draft.namedItem('id').value = game?.id || '';
+  draft.namedItem('id').readOnly = Boolean(game);
+  draft.description.value = game?.description || '';
+  draft.platform.value = state.platform;
+  draft.channel.value = state.channel;
+  draft.version.value = game ? '' : '1.0.0';
+  suggest();
+  $('#editor').showModal();
+}
+
+function isTransfer(action) {
+  return action === 'archive' || action === 'restore';
+}
+
+function updateConfirmation() {
+  const { action, params } = decision;
+  const wrongId = action !== 'publish' && confirmInput.value !== params.id;
+  const invalidPath = isTransfer(action) && (!directoryInput.value.trim() || /[\r\n]/.test(directoryInput.value));
+  $('#commit').disabled = wrongId || invalidPath;
+}
+
+function showDecision(action, items, explanation, params, label) {
+  decision = { action, params };
+  const publishing = action === 'publish';
+  const transfer = isTransfer(action);
+  const remove = action === 'visibility' && !params.listed;
+  $('#confirm-title').textContent = label;
+  $('#summary').replaceChildren();
+  for (const [key, value] of items) $('#summary').append(node('dt', key), node('dd', value));
+  $('#consequence').textContent = explanation;
+  $('#storage').hidden = !transfer;
+  directoryInput.required = transfer;
+  directoryInput.value = '';
+  $('#directory-label').textContent = action === 'archive' ? '存檔位置（上層目錄）' : '存檔資料夾';
+  $('#type-label').hidden = publishing;
+  confirmInput.required = !publishing;
+  confirmInput.value = '';
+  $('#prompt').textContent = publishing ? '' : '請輸入遊戲 ID「' + params.id + '」確認操作';
+  $('#commit').className = remove ? 'danger' : 'primary';
+  $('#commit').textContent = {
+    publish: '確認發佈', visibility: remove ? '確認下架' : '確認重新上架',
+    archive: '確認遷移', restore: '確認還原'
+  }[action];
+  updateConfirmation();
+  $('#back').textContent = publishing ? '返回修改' : '取消';
+  $('#confirm').showModal();
+  if (transfer) directoryInput.focus();
+  else if (!publishing) confirmInput.focus();
+}
+
+async function preview() {
+  const data = Object.fromEntries(new FormData($('#draft')));
+  const existing = state.games.find(g => g.id === data.id);
+  if (existing?.archive) throw new Error('這個 ID 已封存。請先從存檔還原並重新上架，再發佈新版本。');
+  if (existing && !editing) throw new Error('這個 ID 已存在。請在遊戲目錄選取該遊戲並發佈新版本，已下架的遊戲請先重新上架。');
+  if (data.id === 'launcher') throw new Error('launcher 是保留 ID，請換一個名稱。');
+  if (!await unlock()) return;
+  data.base = draft.base.checked;
+  data.build = Number(data.build);
+  data.mode = editing ? 'update' : 'create';
+  data.revision = state.revision;
+  $('#preview').textContent = '正在檢查…';
+  let result;
+  try {
+    result = await api('preview', data);
+  } finally {
+    $('#preview').textContent = '檢查封裝';
+  }
+  const base = lane().find(r => r.base);
+  const items = [
+    ['遊戲', data.title + ' · ' + data.id],
+    ['版本', data.version + ' · Build ' + data.build],
+    ['平台與頻道', platformName[data.platform] + ' / ' + data.channel],
+    ['首次安裝', data.base || !base ? '本次版本' : base.version + ' · Build ' + base.build],
+    ['封裝目錄', data.source], ['啟動檔', result.entry],
+    ['收錄內容', result.fileCount + ' 個檔案 · ' + size(result.size)], ['寫入目錄', state.feed]
+  ];
+  const mismatch = data.channel !== state.channel ? '此頻道與目前的 ' + state.channel + ' 設定不同。' : '';
+  const common = editing ? '名稱與簡介由所有平台共用。' : '';
+  showDecision('publish', items, mismatch + common + '確認後將分塊、簽署並更新本機目錄。預覽有效期為 10 分鐘。',
+    { ticket: result.ticket }, '確認發佈內容');
+}
+
+async function changeVisibility() {
+  const game = current();
+  if (!await unlock()) return;
+  const text = game.listed
+    ? '所有平台和頻道都會下架。玩家重新整理後無法新裝、更新或修復，已安裝的副本仍可遊玩和卸載。版本與檔案都會保留。'
+    : '將驗證所有已保留的版本和下載區塊，成功後恢復原有平台和頻道。';
+  showDecision('visibility', [
+    ['遊戲', game.title], ['遊戲 ID', game.id], ['受影響版本', game.releases.length], ['寫入目錄', state.feed]
+  ], text, { id: game.id, listed: !game.listed, revision: state.revision }, game.listed ? '下架遊戲' : '重新上架');
+}
+
+async function transfer(action) {
+  const game = current();
+  if (!await unlock()) return;
+  const restoring = action === 'restore';
+  const items = [
+    ['遊戲', game.title + ' · ' + game.id], ['涵蓋版本', '所有平台與頻道，共 ' + game.releases.length + ' 個版本'],
+    [restoring ? '還原至' : '移出來源', state.feed]
+  ];
+  if (restoring) items.push(['存檔名稱', game.archive.folder]);
+  const text = restoring
+    ? '選取上列存檔資料夾。驗證通過後，所有版本將複製回發行目錄。原存檔會保留，遊戲仍維持下架。'
+    : '請在發行目錄之外選擇位置。系統會建立專屬子資料夾，驗證存檔後移除發行目錄中的專用檔案，保留共用區塊。請妥善保存存檔，日後重新上架前須先還原。';
+  showDecision(action, items, text, { id: game.id, revision: state.revision }, restoring ? '從存檔還原' : '遷移存檔');
+}
+
+function transferResult(job) {
+  const { directory, bytes, removedBytes, cleanupFailures } = job.result;
+  const summary = job.action === 'archive'
+    ? '已封存 ' + size(bytes) + '。發行目錄已移除 ' + size(removedBytes) + ' 的專用檔案。請記下存檔位置。'
+    : '已還原 ' + size(bytes) + '，遊戲仍維持下架。原存檔保留在下列位置。';
+  message(job.id + ' ' + summary);
+  const banner = $('#message');
+  banner.append(node('code', directory));
+  if (cleanupFailures) {
+    banner.classList.add('warning');
+    banner.append(node('strong', '目錄已更新，但有 ' + cleanupFailures + ' 個專用檔案尚未清除。請檢查權限或檔案占用情況，勿手動刪除共用區塊。'));
+  }
+}
+
+async function follow(job) {
+  const task = job.task;
+  const modal = $('#progress');
+  const publishing = job.action === 'publish';
+  const operation = {
+    zip: '正在驗證並產生 ZIP',
+    publish: '正在分塊與簽署', visibility: '正在驗證並更新目錄',
+    archive: '正在遷移並驗證存檔', restore: '正在驗證並還原存檔'
+  }[job.action];
+  $('#operation').textContent = operation + ' · ' + job.id;
+  $('#progress-help').textContent = job.action === 'zip'
+    ? '請保留終端機視窗。打包完成後會顯示檔案位置與 SHA-256。'
+    : '請保留終端機視窗，完成簽署後才會切換目錄。';
+  modal.showModal();
+  try {
+    while (job.state === 'running') {
+      const bar = $('progress');
+      if (job.total) bar.value = job.done / job.total * 100;
+      else bar.removeAttribute('value');
+      $('#amount').textContent = !job.total ? '準備中…' : job.action !== 'visibility'
+        ? size(job.done) + ' / ' + size(job.total) : job.done + ' / ' + job.total + ' 個區塊';
+      await new Promise(resolve => setTimeout(resolve, 350));
+      job = await api('job');
+      if (job.task !== task) throw new Error('已有另一筆操作，請重新整理確認結果。');
+    }
+  } finally {
+    modal.close();
+  }
+  if (job.state !== 'done') throw new Error(job.error || '無法確認操作結果，請重新整理。');
+  for (const dialog of all('dialog[open]')) dialog.close();
+  if (job.action === 'zip') return zipResult(job.result);
+  selected = job.id;
+  $('#search').value = '';
+  filter = 'all';
+  await refresh(false);
+  if (isTransfer(job.action)) return transferResult(job);
+  const done = publishing ? '已發佈 Build ' + job.result.build : job.result.listed ? '已重新上架' : '已下架';
+  message(job.id + ' ' + done + '。' + (state.custom ? '請依序部署到玩家使用的來源。' : '請在啟動器檢查更新。'));
+}
+
+$('#search').oninput = () => { if (state) renderList(); };
+for (const button of all('[data-filter]')) button.onclick = () => {
+  filter = button.dataset.filter;
+  if (state) renderList();
+};
+$('#refresh').onclick = () => run(() => refresh());
+$('#zip').onclick = () => run(openZip);
+$('#zip-offline').onchange = $('#zip-online').onchange = $('#zip-source').oninput = updateZipMode;
+$('#zip-form').onsubmit = event => {
+  event.preventDefault();
+  if ($('#zip-build').disabled) return;
+  run(async () => {
+    const data = Object.fromEntries(new FormData($('#zip-form')));
+    await follow(await api('zip', { ...data, revision: state.revision }));
+  });
+};
+$('#key').onclick = () => run(async () => {
+  if (!state.canSign) return unlock();
+  await api('lock');
+  state.canSign = false;
+  renderKey();
+});
+$('#add').onclick = () => run(() => openEditor());
+$('#release').onclick = () => run(() => openEditor(current()));
+$('#visibility').onclick = () => run(changeVisibility);
+$('#archive').onclick = () => run(() => transfer('archive'));
+$('#restore').onclick = () => run(() => transfer('restore'));
+$('#browse-directory').onclick = () => run(async () => {
+  const result = await api('browse', { kind: decision.action });
+  if (result.canceled) return;
+  directoryInput.value = result.path;
+  directoryInput.oninput();
+  confirmInput.focus();
+});
+draft.platform.onchange = draft.channel.oninput = suggest;
+for (const button of all('[data-pick]')) button.onclick = () => run(async () => {
+  const kind = button.dataset.pick;
+  if (kind === 'entry' && !draft.source.value) throw new Error('請先選擇封裝目錄。');
+  const result = await api('browse', { kind, source: draft.source.value });
+  if (!result.canceled) {
+    if (kind === 'source' && draft.source.value !== result.path) draft.entry.value = '';
+    draft[kind].value = result.path;
+  }
+});
+for (const button of all('.close')) button.onclick = () => {
+  if (!busy) button.closest('dialog').close();
+};
+for (const modal of all('dialog')) modal.oncancel = event => { if (busy) event.preventDefault(); };
+$('#draft').onsubmit = event => {
+  event.preventDefault();
+  run(preview);
+};
+confirmInput.oninput = updateConfirmation;
+directoryInput.oninput = () => {
+  // Changing the location invalidates any previously typed consent.
+  confirmInput.value = '';
+  updateConfirmation();
+};
+$('#decision').onsubmit = event => {
+  event.preventDefault();
+  if ($('#commit').disabled) return;
+  run(async () => {
+    const { action, params } = decision;
+    const request = { ...params, confirm: confirmInput.value };
+    if (isTransfer(action)) request.directory = directoryInput.value;
+    const task = await api(action, request);
+    $('#confirm').close();
+    await follow(task);
+  });
+};
+run(() => refresh());

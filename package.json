@@ -1,0 +1,17 @@
+{
+  "name": "virtual-room-launcher",
+  "productName": "Virtual Room Launcher",
+  "version": "1.0.0",
+  "private": true,
+  "main": "bootstrap.cjs",
+  "scripts": {
+    "admin": "node tools/admin.cjs",
+    "release": "node tools/release.cjs",
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "bundle": "node tools/bundle.cjs",
+    "payload": "node tools/bundle.cjs --payload"
+  },
+  "engines": { "node": ">=22.12" },
+  "devDependencies": { "electron": "45.7.0" }
+}

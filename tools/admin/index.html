@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>發行中心 · Virtual Room</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script defer src="/admin.js"></script>
+</head>
+<body>
+  <aside>
+    <header class="brand">
+      <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+        <path fill="#7ce1bf" d="M22 1 42 12 22 23 2 12Z"/>
+        <path fill="#32b69b" d="M2 16 20 26 20 43 2 33Z"/>
+        <path fill="#f9c784" d="M42 16 24 26 24 43 30 40 30 29 36 26 36 37 42 33Z"/>
+      </svg>
+      <div>Virtual Room<small>發行中心</small></div>
+    </header>
+    <div class="side-title">遊戲目錄 <span id="count"></span></div>
+    <label class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="搜尋遊戲" placeholder="搜尋名稱或 ID"></label>
+    <nav aria-label="上架狀態">
+      <button data-filter="all" aria-pressed="true">全部</button>
+      <button data-filter="live" aria-pressed="false">已上架</button>
+      <button data-filter="hidden" aria-pressed="false">已下架</button>
+      <button data-filter="archived" aria-pressed="false">已封存</button>
+    </nav>
+    <div id="games"></div>
+    <section class="keybox">
+      <div><i data-icon="key"></i><b id="identity">簽署身分</b></div>
+      <small id="fingerprint"></small>
+      <button id="key" disabled>選擇發行私鑰</button>
+    </section>
+  </aside>
+  <main>
+    <header class="toolbar">
+      <div><strong>發行管理</strong><span class="channel" id="channel"></span></div>
+      <div>
+        <button id="refresh"><i data-icon="refresh"></i>重新整理</button>
+        <button id="zip" disabled><i data-icon="parcel"></i>發行 ZIP</button>
+        <button class="primary" id="add" disabled><i data-icon="plus"></i>新增遊戲</button>
+      </div>
+    </header>
+    <div class="work">
+      <div id="message" role="status" hidden></div>
+      <section id="empty" hidden>
+        <i data-icon="layers"></i>
+        <h1>尚無遊戲</h1>
+        <p>使用「新增遊戲」選擇第一份封裝。</p>
+      </section>
+      <section id="detail" hidden>
+        <div id="hero">
+          <span id="badge"></span>
+          <h1 id="title"></h1>
+          <code id="game-id"></code>
+          <p id="description"></p>
+        </div>
+        <div class="card">
+          <header>
+            <h2>版本紀錄 <span id="versions"></span></h2>
+            <button id="release"><i data-icon="upload"></i>發佈新版本</button>
+          </header>
+          <div class="table">
+            <table>
+              <thead><tr><th>版本</th><th>平台</th><th>頻道</th><th>Build</th><th>封裝大小</th></tr></thead>
+              <tbody id="history"></tbody>
+            </table>
+          </div>
+        </div>
+        <section class="visibility">
+          <div class="status-copy">
+            <h2>上架狀態</h2>
+            <p id="impact"></p>
+            <div id="archive-info" hidden>
+              <span><i data-icon="folder"></i><time id="archive-date"></time></span>
+              <code id="archive-folder"></code>
+            </div>
+          </div>
+          <div class="status-actions">
+            <button id="archive" hidden><i data-icon="archive"></i>遷移存檔</button>
+            <button id="restore" class="primary" hidden><i data-icon="restore"></i>從存檔還原</button>
+            <button id="visibility"></button>
+          </div>
+        </section>
+      </section>
+      <footer>
+        <div><i data-icon="folder"></i><b id="feed-label">本機發行目錄</b><code id="feed"></code></div>
+        <p id="scope"></p>
+      </footer>
+    </div>
+  </main>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <form id="draft">
+      <header><h2 id="edit-title">新增遊戲</h2><button type="button" class="close" aria-label="關閉"><i data-icon="x"></i></button></header>
+      <div class="form-content">
+        <div class="fields">
+          <label>遊戲名稱<input name="title" maxlength="120" placeholder="Sky Harbor" required></label>
+          <label>遊戲 ID<input name="id" pattern="[a-z0-9][a-z0-9_\-]{0,63}" maxlength="64" title="小寫英數開頭，可含底線及短橫線" placeholder="sky-harbor" required></label>
+        </div>
+        <label>遊戲簡介<textarea name="description" rows="2" maxlength="1000" placeholder="玩家在啟動器中看到的遊戲說明"></textarea></label>
+        <div class="fields four">
+          <label>平台<select name="platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
+          <label>頻道<input name="channel" pattern="[a-z0-9][a-z0-9_\-]{0,63}" maxlength="64" required></label>
+          <label>顯示版本<input name="version" maxlength="64" placeholder="1.0.0" required></label>
+          <label>Build<input name="build" type="number" min="1" step="1" required></label>
+        </div>
+        <small id="build-help"></small>
+        <label class="check"><input name="base" type="checkbox">設為此平台與頻道的首次安裝版本</label>
+        <label>封裝目錄<span class="path"><input name="source" placeholder="選擇已封裝的完整遊戲資料夾" required><button type="button" data-pick="source">瀏覽</button></span></label>
+        <label>啟動檔<span class="path"><input name="entry" placeholder="相對於封裝目錄，如 SkyHarbor/Binaries/Win64/SkyHarbor.exe" required><button type="button" data-pick="entry">瀏覽</button></span></label>
+        <div class="hint" id="sign-hint">檢查前將開啟系統視窗，請選取與公鑰相符的發行私鑰。</div>
+        <p class="error" role="alert" hidden></p>
+      </div>
+      <div class="actions"><button type="button" class="close">取消</button><button class="primary" id="preview">檢查封裝</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form id="decision">
+      <header><h2 id="confirm-title"></h2><button type="button" class="close" aria-label="關閉"><i data-icon="x"></i></button></header>
+      <div class="form-content">
+        <dl id="summary"></dl>
+        <p class="hint" id="consequence"></p>
+        <div id="storage" hidden>
+          <label for="archive-directory" id="directory-label"></label>
+          <div class="path">
+            <textarea id="archive-directory" name="directory" rows="2" maxlength="32768" autocomplete="off" spellcheck="false" placeholder="選擇或輸入完整目錄路徑"></textarea>
+            <button type="button" id="browse-directory"><i data-icon="folder"></i>瀏覽</button>
+          </div>
+        </div>
+        <label id="type-label"><span id="prompt"></span><input name="confirm" autocomplete="off" spellcheck="false"></label>
+        <p class="error" role="alert" hidden></p>
+      </div>
+      <div class="actions"><button class="close" type="button" id="back">取消</button><button id="commit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="zip-dialog" aria-labelledby="zip-title">
+    <form id="zip-form">
+      <header><h2 id="zip-title">發行 ZIP</h2><button type="button" class="close" aria-label="關閉"><i data-icon="x"></i></button></header>
+      <div class="form-content">
+        <div class="zip-target">
+          <i data-icon="parcel"></i>
+          <div><strong>VirtualRoomLauncher</strong><small id="zip-version"></small></div>
+          <span id="zip-platform"></span>
+        </div>
+        <div class="zip-modes" role="radiogroup" aria-label="安裝方式">
+          <label><input id="zip-offline" type="radio" name="mode" value="offline" required>離線安裝包</label>
+          <label><input id="zip-online" type="radio" name="mode" value="online">連線安裝包</label>
+        </div>
+        <div id="zip-local">
+          <b id="zip-count"></b>
+          <div id="zip-games"></div>
+          <p id="zip-empty" class="hint" hidden>目前沒有適用的上架遊戲。請先新增遊戲或重新上架，並確認平台與頻道相符。</p>
+          <p>包含本機已上架遊戲在此平台與頻道的所有版本。簽署目錄會保留下架項目資訊，下架遊戲本體不會打包。後續更新需重新分發 ZIP。</p>
+        </div>
+        <div id="zip-web" hidden>
+          <label>公開 HTTPS 發行目錄
+            <input id="zip-source" name="source" type="url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://cdn.example.org/games/">
+          </label>
+          <p>請填入含 catalog.json 的公開目錄網址，勿附帳密或查詢參數。產生前會驗證網站的簽署目錄及相容遊戲。</p>
+          <p>玩家解壓後連線安裝遊戲。網站上架或更新後，玩家重新整理即可取得最新版本。</p>
+        </div>
+        <small>輸出至 <code>dist/releases/</code>。無需私鑰，檔案不會自動上傳。</small>
+        <p class="error" role="alert" hidden></p>
+      </div>
+      <div class="actions"><button type="button" class="close">取消</button><button id="zip-build" class="primary"><i data-icon="parcel"></i>產生 ZIP</button></div>
+    </form>
+  </dialog>
+  <dialog id="progress" aria-labelledby="operation">
+    <div class="form-content">
+      <h2 id="operation">處理中</h2>
+      <progress max="100"></progress>
+      <div id="amount"></div>
+      <small id="progress-help"></small>
+    </div>
+  </dialog>
+</body>
+</html>
