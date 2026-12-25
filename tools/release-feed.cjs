@@ -122,7 +122,7 @@ function appendObjects(entries, source, selected) {
   }
 }
 
-async function planFeed({ source, publicKey, platform, channel, allowEmpty = false, expectedRevision }) {
+async function planFeed({ source, publicKey, platform, channel, launcherOnly = false, allowEmpty = false, expectedRevision }) {
   if (!['windows', 'macos', 'linux'].includes(platform) || typeof channel !== 'string' || !trust.token.test(channel)) {
     throw new Error('Invalid release platform or channel');
   }
@@ -144,6 +144,9 @@ async function planFeed({ source, publicKey, platform, channel, allowEmpty = fal
   }
   const config = { platform, channel, publicKey };
   const payload = trust.verifyCatalog(config, JSON.parse(raw));
+  if (launcherOnly && [...payload.games, ...(payload.unlisted || [])].some(game => game.id !== 'launcher')) {
+    throw new Error('The public launcher update feed must not contain game metadata.');
+  }
   const selected = payload.games.map(game => ({ ...game, releases: trust.releases(config, game) }))
     .filter(game => game.releases.length);
   const games = selected.filter(game => game.id !== 'launcher').map(game => game.id);

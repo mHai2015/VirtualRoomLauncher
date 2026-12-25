@@ -84,9 +84,10 @@ function openWindow(url) {
 
 async function main() {
   const { values } = parseArgs({ options: {
-    out: { type: 'string' }, key: { type: 'string' }, 'no-open': { type: 'boolean' }
+    out: { type: 'string' }, key: { type: 'string' }, 'no-open': { type: 'boolean' },
+    'delivery-root': { type: 'string' }
   } });
-  const { url, feed } = await createAdminServer(values);
+  const { url, feed } = await createAdminServer({ ...values, deliveryRoot: values['delivery-root'] });
   console.log('Virtual Room Launcher  /  本機發行中心\n' + feed);
   console.log('僅供本機使用，請勿分享網址。完成工作後按 Ctrl+C 關閉。\n' + url);
   if (!values['no-open']) openWindow(url);

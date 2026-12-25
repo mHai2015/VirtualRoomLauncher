@@ -1,5 +1,9 @@
 # Shipping a VirtualRoomLauncher ZIP
 
+**1.2.0** defaults to [private delivery](PrivateDelivery.md). The ZIP contains only the launcher and public settings. Older offline and online packaging modes below apply only when gameDelivery is absent.
+
+**Since 1.1.0** all packages require an account service. Offline packages carry local game files and still check account permissions online. Replace the development loopback address with your deployed HTTPS `accountServer` before distribution. See [Platform setup](Platform.md).
+
 [繁體中文](ReleaseZIP.zh-Hant.md) · [Manage games](ReleaseAdmin.en.md) · [Publishing CLI](Publishing.md)
 
 On a prepared Windows publishing machine, double-click [BuildRelease.cmd](../BuildRelease.cmd). Wait for a success message. Send players the matching ZIP and `.zip.sha256` file from `dist/releases/`. Each build uses a unique name. The tool does not upload anything.
@@ -40,7 +44,7 @@ The builder verifies manifests and checks chunk hashes during compression. All c
 
 - Download the matching OS and architecture package from a trusted source. Compare its hash with the supplied checksum. In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath ".\actual-name.zip"`.
 - **Extract the whole archive** into a regular folder and enter `VirtualRoomLauncher`. Run `VirtualRoomLauncher.exe` on Windows, open `VirtualRoomLauncher.app` on macOS or run `./VirtualRoomLauncher` on Linux. Keep the contents together, including the offline `feed/` directory.
-- Select a game under **All games** and click **Install**. The launcher can install a base version first, then update to the latest build. Players do not need Node.js or Unreal Editor. The game may still require native libraries, hardware, sign-in or online services.
+- Sign in using the system browser, claim a free game or receive access, then click **Install** to install the latest compatible build. Players do not need Node.js or Unreal Editor. The game may still require native libraries, hardware, sign-in or online services.
 - For a new offline snapshot, close the previous launcher and extract the entire new ZIP into a fresh folder. The same channel and publisher identity allow the launcher to reuse the player's existing library outside the extracted folder.
 
 ![Test title installed and updated by the extracted Windows executable](figures/ZIP-installed.png)

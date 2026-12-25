@@ -15,10 +15,15 @@ function onProgress({ done, total }) {
 }
 
 async function run() {
+  if (action === 'delivery') {
+    const { approveDelivery } = require('../delivery.cjs');
+    parentPort.postMessage({ result: approveDelivery({ ...options, onProgress }) });
+    return;
+  }
   if (action === 'zip') {
     const { buildRelease } = require('../release.cjs');
-    const { file, checksumFile, sha256, size, games, online } = await buildRelease({ ...options, onProgress });
-    parentPort.postMessage({ result: { file, checksumFile, sha256, size, games, online } });
+    const { file, checksumFile, sha256, size, games, online, privateDelivery } = await buildRelease({ ...options, onProgress });
+    parentPort.postMessage({ result: { file, checksumFile, sha256, size, games, online, privateDelivery } });
     return;
   }
   if (action === 'preview') {

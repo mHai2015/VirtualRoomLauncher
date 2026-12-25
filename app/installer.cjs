@@ -164,6 +164,39 @@ async function writeBytes(fd, offset, bytes) {
   }
 }
 
+// For private transfers, request batches only for blocks missing from resumable
+// data and the previous release. The assembly pass verifies both sources again
+// and can request an extra block if the disk changed between passes.
+async function missingChunks(manifest, stage, previous, reusable, signal) {
+  const missing = new Set();
+  for (const file of manifest.files) {
+    signal?.throwIfAborted();
+    const partial = await locate(stage, file.path);
+    const source = reusable.has(file.path) ? await locate(previous, file.path) : null;
+    const inputs = [];
+    try {
+      for (const item of [partial, source]) {
+        if (item) inputs.push({ size: item.stat.size, handle: await openRegular(item) });
+      }
+      for (const [i, hash] of file.chunks.entries()) {
+        signal?.throwIfAborted();
+        const offset = i * BLOCK;
+        const length = Math.min(BLOCK, file.size - offset);
+        let found = false;
+        for (const { size, handle } of inputs) {
+          if (offset + length > size) continue;
+          const bytes = await readBytes(handle, offset, length);
+          if (bytes && sha(bytes) === hash) { found = true; break; }
+        }
+        if (!found) missing.add(hash);
+      }
+    } finally {
+      await Promise.all(inputs.map(item => item.handle.close()));
+    }
+  }
+  return missing;
+}
+
 async function buildFile(file, target, source, { fetchChunk, signal }, advance) {
   const out = await openRegular(target, true);
   let old;
@@ -261,6 +294,9 @@ async function install(options) {
   await checkSpace(stage, manifest, total, signal);
   const prior = managedRelease(root, previous) && await directory(previous) && await inventory(previous);
   const reusable = new Set(prior ? prior.files.map(f => f.path) : []);
+  if (options.prepareChunks) {
+    options.prepareChunks(await missingChunks(manifest, stage, previous, reusable, signal));
+  }
   for (const f of manifest.files) {
     signal?.throwIfAborted();
     const target = await locate(stage, f.path, true);

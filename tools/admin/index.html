@@ -67,6 +67,38 @@
             </table>
           </div>
         </div>
+        <section id="delivery" class="card" aria-labelledby="delivery-heading">
+          <header>
+            <h2 id="delivery-heading">私有下載</h2>
+            <label>環境
+              <select id="environment">
+                <option value="development">開發 · development</option>
+                <option value="staging">預備 · staging</option>
+                <option value="production">正式 · production</option>
+              </select>
+            </label>
+          </header>
+          <div class="delivery-content">
+            <div class="delivery-target">
+              <label>選擇已簽署的版本<select id="delivery-build"></select></label>
+              <label>處理器架構<select id="architecture">
+                <option>x64</option><option>arm64</option><option>ia32</option><option>arm</option>
+              </select></label>
+              <label>遊戲登入<select id="launch-mode">
+                <option value="sso">單點登入</option><option value="legacy">遊戲內登入</option>
+              </select></label>
+            </div>
+            <div id="delivery-state" class="hint" role="status"></div>
+            <div class="status-actions">
+              <button id="approve" class="primary">核准版本</button>
+              <button id="stop-sale">停售</button>
+              <button id="withdraw" class="danger">硬下架</button>
+            </div>
+            <div id="delivery-targets"></div>
+            <small>只更新本機政策。部署至遠端時請先同步私有檔案，再啟用政策。</small>
+            <code id="delivery-path"></code>
+          </div>
+        </section>
         <section class="visibility">
           <div class="status-copy">
             <h2>上架狀態</h2>
@@ -142,6 +174,7 @@
           <div><strong>VirtualRoomLauncher</strong><small id="zip-version"></small></div>
           <span id="zip-platform"></span>
         </div>
+        <div id="zip-private" class="hint" hidden></div>
         <div class="zip-modes" role="radiogroup" aria-label="安裝方式">
           <label><input id="zip-offline" type="radio" name="mode" value="offline" required>離線安裝包</label>
           <label><input id="zip-online" type="radio" name="mode" value="online">連線安裝包</label>

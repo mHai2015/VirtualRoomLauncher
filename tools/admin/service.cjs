@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Worker } = require('node:worker_threads');
 const { inspectCatalog } = require('../publish.cjs');
+const { environments, readPolicy } = require('../delivery.cjs');
 const { validateOnlineSource } = require('../release-feed.cjs');
 const { pickPath } = require('../pick-path.cjs');
 
@@ -36,8 +37,9 @@ function execute(action, options, onProgress) {
 
 // One operator, one local feed, one pending review. Only the server holds signing paths.
 // Neither the HTTP client nor catalog metadata can change the feed or trust anchor.
-function createService({ root, out, key, picker = pickPath }) {
+function createService({ root, out, key, deliveryRoot, picker = pickPath }) {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'launcher.json'), 'utf8'));
+  if (config.gameDelivery && config.source === undefined) config.source = 'feed';
   const publicKey = fs.readFileSync(path.join(root, 'publisher.pem'), 'utf8');
   const pinned = crypto.createPublicKey(publicKey);
   ensure(pinned.asymmetricKeyType === 'ed25519', 'publisher.pem 必須是 Ed25519 公鑰。');
@@ -46,6 +48,20 @@ function createService({ root, out, key, picker = pickPath }) {
   // Never assume a local mirror exists just because the launcher uses HTTPS.
   // Without --out, a remote configuration can only build online ZIPs.
   const onlineOnly = remote && !out;
+  const privateDelivery = config.gameDelivery !== undefined;
+  const policyRoot = path.resolve(deliveryRoot || path.join(root, '../VirtualRoomServices/Delivery'));
+  const policyFile = environment => path.join(policyRoot, environment, 'policy.json');
+  function policies() {
+    return environments.map(environment => {
+      const policy = policyFile(environment);
+      try {
+        const { revision, releases } = readPolicy({ policy, publicKey, environment });
+        return { policy, environment, revision, releases };
+      } catch (error) {
+        return { policy, environment, error: error.message, releases: [] };
+      }
+    });
+  }
   const feed = onlineOnly ? null : out ? path.resolve(out) : path.resolve(root, config.source);
   const read = () => onlineOnly ? { payload: { games: [] }, revision: 'remote' } : inspectCatalog({ out: feed, publicKey });
   let onlineSource = '';
@@ -82,7 +98,9 @@ function createService({ root, out, key, picker = pickPath }) {
     return {
       games: [...entries(payload.games, true), ...entries(payload.unlisted ?? [], false)],
       feed, custom, remote, revision, fingerprint, platform, channel: config.channel,
-      zip: { onlineOnly, onlineSource, arch: process.arch, version: config.version, build: config.build },
+      delivery: onlineOnly ? [] : policies(),
+      zip: { onlineOnly, onlineSource, arch: process.arch, version: config.version, build: config.build,
+        privateDelivery, environment: config.gameDelivery?.environment, local: config.accountServer?.startsWith('http:') },
       canSign: Boolean(secret), job
     };
   }
@@ -126,6 +144,10 @@ function createService({ root, out, key, picker = pickPath }) {
       // This read-only operation never forwards a signing path, arbitrary output
       // directory or any client-supplied packaging switches to the worker.
       if (action === 'zip') {
+        if (privateDelivery) {
+          ensure(data.mode === 'private' && !data.source, '私有下載模式只提供啟動器 ZIP。');
+          return start(action, { root, id: 'VirtualRoomLauncher' });
+        }
         ensure(['offline', 'online'].includes(data.mode), '請選擇離線或連線安裝包。');
         if (data.mode === 'online') {
           const source = validateOnlineSource(field(data.source, 2048));
@@ -143,6 +165,21 @@ function createService({ root, out, key, picker = pickPath }) {
       if (action === 'lock') {
         secret = review = null;
         return { canSign: false };
+      }
+      // Policy changes select already signed releases. The operator needs write
+      // access to the local policy folder, never the publisher's private key.
+      if (action === 'delivery') {
+        const id = field(data.id, 64);
+        ensure(id !== 'launcher' && data.confirm === id, '確認文字與遊戲 ID 不符。');
+        ensure(environments.includes(data.environment), '發行環境無效。');
+        ensure(data.revision === read().revision && typeof data.policyRevision === 'string',
+          '發行目錄已有變更，請重新整理。');
+        review = null;
+        return start(action, { id, productId: id, source: feed, publicKey,
+          policy: policyFile(data.environment), environment: data.environment,
+          os: data.os, arch: data.arch, channel: data.channel, build: data.build, status: data.status,
+          launchMode: data.launchMode,
+          expectedRevision: data.revision, expectedPolicyRevision: data.policyRevision });
       }
       ensure(secret, '請先選擇發行私鑰。');
       if (action === 'publish') {
@@ -172,6 +209,13 @@ function createService({ root, out, key, picker = pickPath }) {
       }
       if (action === 'visibility') {
         ensure(typeof data.listed === 'boolean' && data.confirm === id, '確認文字與遊戲 ID 不符。');
+        if (!data.listed) {
+          for (const entry of policies()) {
+            ensure(!entry.error, '請先修復無法讀取的下載政策。');
+            ensure(!entry.releases.some(row => row.productId === id && row.status !== 'withdrawn'),
+              '請先在「私有下載」將此遊戲的各環境及平台硬下架。');
+          }
+        }
         ensure(!unlisted?.archive, '請先從存檔還原，再重新上架。');
         review = null;
         return start(action, { ...common, listed: data.listed });

@@ -20,6 +20,11 @@
     pause: "M8 5v14M16 5v14",
     more: "M5 12h.1M12 12h.1M19 12h.1",
     shield: "M12 2q5 3 9 3v6q0 6-9 11-9-5-9-11V5q4 0 9-3M8 12l3 3 5-6",
+    globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20",
+    external: "M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M13 3h8v8M21 3 10 14",
+    exit: "M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M10 12h11m-5-5 5 5-5 5",
+    down: "m6 9 6 6 6-6",
+    gift: "M2 8h20v4H2ZM4 12v9h16v-9M12 8v13m0-13C8-4-2 8 12 8c4-12 14 0 0 0",
     trash: "M3 6h18M5 6l1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7"
   };
 
@@ -65,7 +70,55 @@
     valley: ["Qingquan Valley", "青泉谷"], village: ["The village well", "聚落水井"], island: ["Qingquan Island", "青泉島"],
     disconnected: ["Cannot connect to the launcher.", "無法連接至啟動器。"],
     actionsBusy: ["Wait for the current transfer to finish.", "請等候目前的傳輸完成。"],
-    uninstalling: ["Uninstalling", "解除安裝中"]
+    uninstalling: ["Uninstalling", "解除安裝中"],
+    account: ["VirtualRoom account", "VirtualRoom 帳戶"],
+    welcome: ["Welcome", "歡迎回來"],
+    signInHelp: ["Sign in with your browser to access your game library.", "透過瀏覽器登入，開啟你的個人遊戲庫。"],
+    waiting: ["Check your browser", "請前往瀏覽器"],
+    waitingHelp: ["Finish in your browser, then return here. You can cancel and try again if the window didn't open.", "完成瀏覽器中的步驟後，請回到這裡。若視窗未開啟，請取消後再試。"],
+    restoring: ["Signing in…", "正在登入…"],
+    restoringHelp: ["Reconnecting to your account on this device.", "正在恢復此裝置上的登入狀態。"],
+    browserSignIn: ["Sign in with browser", "使用瀏覽器登入"],
+    register: ["Create an account", "建立帳戶"], recover: ["Forgot password?", "忘記密碼？"],
+    remember: ["Keep me signed in", "保持登入"],
+    signOut: ["Sign out", "登出"], switchAccount: ["Switch account", "切換帳戶"],
+    freeGames: ["Free games", "免費遊戲"], claim: ["Add to library", "加入遊戲庫"],
+    claimHelp: ["Add a game to your account, then install it from your library.", "先將遊戲加入帳戶，再從遊戲庫安裝。"],
+    claimed: ["Added to your library", "已加入個人遊戲庫"],
+    thisDevice: ["This device", "此裝置"], manageLocal: ["Manage files", "管理檔案"],
+    deviceHelp: ["Installed files on this device are shared. Sign in to play games you own.", "此裝置上的安裝檔案可共用。登入後即可遊玩你已擁有的遊戲。"],
+    sharedWarning: ["Other accounts using this installation will also need to reinstall.", "共用此安裝的其他帳戶也需要重新安裝。"],
+    emptyLibrary: ["Your library is empty", "你的遊戲庫還是空的"],
+    emptyHelp: ["Games will appear here when you have access.", "取得遊戲使用權後，遊戲會顯示在這裡。"],
+    emptyOffer: ["Choose a free game to start your collection.", "選擇一款免費遊戲，開始建立你的收藏。"],
+    retry: ["Try again", "重試"], syncFailed: ["Couldn't sync your library", "無法同步你的遊戲庫"],
+    locked: ["Unavailable", "暫時無法使用"],
+    service_offline: ["Can't reach the account service. Check your connection and try again.", "無法連線至帳戶服務。請檢查網路連線後重試。"],
+    session_expired: ["Your session has expired. Please sign in again.", "登入狀態已過期，請重新登入。"],
+    login_failed: ["Couldn't sign in. Please try again.", "登入失敗，請再試一次。"],
+    login_timeout: ["Sign-in timed out. Please try again.", "登入逾時，請重新登入。"],
+    claim_failed: ["Couldn't add this game. Refresh your library and try again.", "無法加入此遊戲，請重新整理遊戲庫後再試。"],
+    close_game: ["Close the running game before you sign out.", "請先關閉執行中的遊戲再登出。"],
+    storage_unavailable: ["Secure storage isn't available. Sign-in lasts for this session only.", "裝置無法使用安全儲存空間，關閉啟動器後須重新登入。"],
+    access_denied: ["This account doesn't have access.", "此帳戶沒有使用權限。"],
+    account_suspended: ["This account is suspended.", "此帳戶已暫停使用。"],
+    rate_limited: ["Too many requests. Please wait a moment and try again.", "操作過於頻繁，請稍後再試。"],
+    entitlement_revoked: ["Access to this game was revoked.", "此遊戲的使用權已撤銷。"],
+    entitlement_expired: ["Access to this game has expired.", "此遊戲的使用權已過期。"],
+    logout_offline: ["Signed out here. Couldn't reach the server to revoke the session.", "已在此裝置登出，但無法連線至伺服器撤銷工作階段。"],
+    platform_unavailable: ["This game isn't available for your platform.", "此遊戲尚未支援你的平台。"],
+    channel_unavailable: ["This game isn't available on this release channel.", "目前的發行頻道未提供此遊戲。"],
+    delivery_configuration: ["The download service doesn't match this launcher. Check the edition and environment.", "下載服務與啟動器不相符。請確認版本和環境。"],
+    delivery_invalid: ["Download verification failed. Your current installation is unchanged.", "下載驗證失敗。已保留目前安裝的版本。"],
+    delivery_offline: ["Download interrupted. Retry to resume from verified files.", "下載中斷。重試時會接續已驗證的檔案。"],
+    sso: ["Single sign-on", "單點登入"],
+    sso_entry: ["The approved game entry cannot receive a sign-in code. Contact the publisher.", "核准版本無法接收啟動碼，請聯絡發行者。"],
+    sso_denied: ["Could not sign in to the game. Refresh your library and try again.", "無法登入遊戲。請重新整理遊戲庫後再試。"],
+    world_invalid: ["Check the game server address in launcher.json.", "請檢查 launcher.json 的遊戲伺服器位址。"],
+    game_start_failed: ["The game could not start. Verify the installation and try again.", "遊戲啟動失敗。請驗證安裝後再試。"],
+    release_changed: ["The approved build has changed. Check for updates again.", "核准版本已變更。請重新檢查更新。"],
+    manualLauncher: ["Manual launcher updates", "手動更新啟動器"],
+    release_unavailable: ["No compatible release is available right now.", "目前沒有可安裝的相容版本。"]
   };
 
   let zh = false;
@@ -81,17 +134,31 @@
   let lastList = "";
   let picture = 0;
   let pending = false;
-  let loading = false;
+  let loading = null;
   let generation = 0;
   let actionError = "";
   let connectionError = "";
   let toastTimer;
   let requestedCheck = false;
+  let previousRows = "";
+
+  // Polling also runs while the system browser owns focus. Preserve button
+  // focus, unsaved form choices, and status announcements between snapshots.
+  function text(selector, value) {
+    const node = $(selector);
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function explain(code, fallback) {
+    return Object.hasOwn(words, code) ? t(code) : t(fallback);
+  }
 
   function translate() {
     const language = zh ? "zh-Hant" : "en";
     document.documentElement.lang = language;
     $("#language").value = language;
+    $("#login-language span").textContent = zh ? "English" : "正體中文";
+    label($("#login-language"), $("#login-language span").textContent);
     all("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
     all("[data-label]").forEach(el => label(el, t(el.dataset.label)));
     $("#query").placeholder = t("search");
@@ -125,16 +192,102 @@
     toastTimer = setTimeout(() => $("#toast").hidden = true, 3000);
   }
 
+  // Installation files are shared on a device. The separate device manager
+  // never infers ownership or lets a signed-out player start the executable.
+  function renderAccountRows(account) {
+    const offers = account.signedIn ? account.claimable || [] : [];
+    const installed = account.installed || [];
+    const key = JSON.stringify([zh, offers, installed]);
+    if (previousRows !== key) {
+      previousRows = key;
+      const row = (game, kind) => {
+        const line = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = gameTitle(game);
+        const control = document.createElement("button");
+        control.className = "secondary";
+        control.textContent = t(kind);
+        if (kind === "claim") {
+          control.dataset.action = "claim";
+          control.dataset.product = game.productId;
+        } else {
+          control.classList.add("danger");
+          control.onclick = () => {
+            managed = game.id;
+            $("#device").close();
+            $("#confirm .game-name").textContent = name.textContent;
+            render();
+            $("#confirm").showModal();
+          };
+        }
+        line.append(name, control);
+        return line;
+      };
+      $("#offers").replaceChildren(...offers.map(game => row(game, "claim")));
+      $("#local-games").replaceChildren(...installed.map(game => row(game, "uninstall")));
+    }
+    if (!offers.length && $("#claims").open) $("#claims").close();
+    $("#claim-open").hidden = !offers.length;
+    $("#claim-open").disabled = pending || account.busy || account.offline;
+    all("#offers button").forEach(el => el.disabled = $("#claim-open").disabled);
+    $("#no-local-games").hidden = !!installed.length;
+    all("#local-games button").forEach((el, i) => {
+      el.disabled = pending || state.checking || !!state.job || installed[i].running;
+    });
+  }
+
+  function renderAccount() {
+    const account = state.platformAccount;
+    const welcome = account && !account.signedIn;
+    $("#welcome").hidden = $("#login-language").hidden = !welcome;
+    $("aside").hidden = !!welcome;
+    $("#account").hidden = !account?.signedIn;
+    $("#device-row").hidden = $("#shared-warning").hidden = !account;
+    if (!account) return;
+    text("#server", account.server || "");
+    renderAccountRows(account);
+    if (welcome) {
+      $("#empty").hidden = $("article").hidden = true;
+      const restoring = account.busy && account.restoring;
+      text("#welcome-title", t(restoring ? "restoring" : account.busy ? "waiting" : "welcome"));
+      text("#welcome-detail", t(restoring ? "restoringHelp" : account.busy ? "waitingHelp" : "signInHelp"));
+      $("#credentials").hidden = !!account.busy;
+      $("#cancel-sign-in").hidden = !account.busy;
+      $("#cancel-sign-in").disabled = pending;
+      all("[data-auth]").forEach(el => el.disabled = pending || !!state.job);
+      $("#remember").disabled = !account.rememberAvailable || pending;
+      if (!account.rememberAvailable) $("#remember").checked = false;
+      $("#remember-note").hidden = !!account.rememberAvailable;
+      text("#welcome-version span", $("#self-version").textContent + " · " + $("#self-status").textContent);
+    }
+    const user = account.signedIn ? account.username || "" : "";
+    all(".username").forEach(el => { if (el.textContent !== user) el.textContent = user; });
+    all(".avatar").forEach(el => {
+      const initial = Array.from(user || "")[0]?.toUpperCase() || "";
+      if (el.textContent !== initial) el.textContent = initial;
+    });
+    label($("#account"), t("account") + " · " + user);
+    const running = account.installed?.some(game => game.running) || state.games.some(game => game.running);
+    $("#sign-out").disabled = $("#switch-account").disabled = pending || !!running;
+    $("#account-locked").hidden = !running;
+  }
+
+  function can(game, action) {
+    if (!state.platformAccount) return true;
+    return !!state.platformAccount.signedIn && !state.platformAccount.offline && game?.rights?.[action] === true;
+  }
+
   function status(game) {
     if (state.job?.id === game.id) return state.job.paused ? "paused" : tasks[state.job.kind];
     if (game.running) return "running";
+    if (!can(game, game.installed ? "play" : "install")) return "locked";
     if (!game.available && !game.installed) return "unavailable";
     if (!game.installed) return "available";
     return game.updateAvailable ? "updateAvailable" : "installed";
   }
 
   function gameTitle(game) {
-    return game.id === "myvirtualroom" ? "My Virtual Room" : game.title;
+    return (game.id || game.productId) === "myvirtualroom" ? "My Virtual Room" : game.title;
   }
 
   function renderList() {
@@ -178,9 +331,20 @@
     $("article").hidden = !game;
     if (game) renderGame(game);
     else {
-      $("#empty-title").textContent = t(query ? "empty" : onlyInstalled ? "none" : state.checking ? "loading" : "noCatalog");
-      $("#reset").hidden = !query && !onlyInstalled;
-      $("#reset").textContent = t("reset");
+      const account = state.platformAccount;
+      const empty = account && !query && !onlyInstalled && !state.checking;
+      const retry = empty && account.offline;
+      const offer = empty && !retry && !!account.claimable?.length;
+      draw($("#empty > i"), retry ? "offline" : offer ? "gift" : empty ? "layers" : "search");
+      text("#empty-title", t(empty ? retry ? "syncFailed" : "emptyLibrary" :
+        query ? "empty" : onlyInstalled ? "none" : state.checking ? "loading" : "noCatalog"));
+      $("#empty-detail").hidden = !empty;
+      text("#empty-detail", t(retry ? "service_offline" : offer ? "emptyOffer" : "emptyHelp"));
+      $("#browse-free").hidden = !offer;
+      $("#browse-free").disabled = $("#claim-open").disabled;
+      $("#reset").hidden = !retry && !query && !onlyInstalled;
+      $("#reset").disabled = !!retry && $("#refresh").disabled;
+      text("#reset", t(retry ? "retry" : "reset"));
     }
   }
 
@@ -192,9 +356,9 @@
     const updating = game.installed && game.updateAvailable;
     $("article").classList.toggle("room", room);
     $("#gallery").hidden = !room;
-    $("#genre").textContent = t(room ? "genre" : "genreDefault");
+    $("#genre").textContent = t(room ? "genre" : "genreDefault") + (game.singleSignOn ? " · " + t("sso") : "");
     $("#title").textContent = gameTitle(game);
-    $("#description").textContent = room ? t("story") : game.description;
+    $("#description").textContent = room ? t("story") : game.description || "";
     $("#platform").textContent = platformName[state.platform] || state.platform;
     $("#version-label").textContent = t(game.installed ? "version" : "latest");
     $("#version").textContent = updating ? game.version + " → " + game.latest : (game.version || game.latest || "—");
@@ -202,18 +366,22 @@
 
     const primary = $("#primary");
     const action = game.installed ? "play" : "install";
-    const disabled = !game.installed && !game.available;
-    const caption = active || game.running || disabled ? status(game) : updating ? "updatePlay" : action;
+    const disabled = (!game.installed && !game.available) || !can(game, action) || (updating && !can(game, "update"));
+    const caption = active || game.running ? status(game) : disabled ? (state.platformAccount ? "locked" : status(game)) :
+      updating ? "updatePlay" : action;
     button(primary, active ? "download" : disabled ? "screen" : game.installed ? "play" : "download", t(caption));
     primary.dataset.action = action;
     primary.disabled = locked || disabled;
     primary.title = job && !active ? t("actionsBusy") : "";
     $("#update").hidden = !updating || active;
-    $("#update").disabled = locked;
+    $("#update").disabled = locked || !can(game, "update");
     $("#manage").hidden = !game.installed;
     $("#manage").disabled = locked;
     const base = game.baseVersion;
-    $("#install-note").hidden = game.installed || !game.available || !base || base === game.latest;
+    const reason = state.platformAccount?.offline ? "service_offline" : game.reason;
+    $("#rights-note").hidden = !state.platformAccount || (!disabled && !reason);
+    text("#rights-note", explain(reason, "access_denied"));
+    $("#install-note").hidden = disabled || game.installed || !game.available || !base || base === game.latest;
     const nextStep = state.autoGame ? (zh ? "自動更新至 " : "auto-update to ") : (zh ? "可更新至 " : "update available: ");
     $("#install-note").textContent = (zh ? "先安裝 " : "Install ") + base + " · " + nextStep + game.latest;
   }
@@ -222,24 +390,25 @@
     const app = state.launcher;
     const downloading = state.job?.id === "launcher";
     const self = t("launcher") + " " + app.version;
-    const note = downloading ? t(state.job.paused ? "paused" : "updating") :
+    const note = app.disabled ? t("manualLauncher") : downloading ? t(state.job.paused ? "paused" : "updating") :
       state.checking ? t("checking") : app.updateAvailable ? t("updateAvailable") + " · " + app.latest :
       state.offline ? t("offline") : t("current");
-    $("#offline").hidden = !state.offline;
+    $("#offline").hidden = !state.offline && !state.platformAccount?.offline;
     $("#launcher-version").textContent = $("#self-version").textContent = self;
     $("#launcher-status").textContent = $("#self-status").textContent = note;
     $("#launcher-status").classList.toggle("active", app.updateAvailable);
     $("#refresh span").textContent = t(state.checking ? "checking" : "check");
     label($("#refresh"), $("#refresh span").textContent);
-    $("#refresh").disabled = pending || state.checking || Boolean(state.job);
+    $("#refresh").disabled = pending || state.checking || Boolean(state.job) || !!state.platformAccount?.busy;
     const control = $("#self-update");
+    control.hidden = !!app.disabled;
     control.dataset.action = app.updateAvailable ? "updateLauncher" : "check";
     control.textContent = t(app.updateAvailable ? "updateLauncher" : state.checking ? "checking" : "check");
     control.disabled = $("#refresh").disabled;
     $("#folder").textContent = state.libraryPath;
     for (const key of ["autoGame", "autoLauncher"]) {
       if (!pending) $("#" + key).checked = state[key];
-      $("#" + key).disabled = pending;
+      $("#" + key).disabled = pending || (key === "autoLauncher" && !!app.disabled);
     }
   }
 
@@ -247,7 +416,8 @@
     const job = state.job;
     $("footer").hidden = !job;
     if (!job) return;
-    const game = state.games.find(item => item.id === job.id);
+    const game = state.games.find(item => item.id === job.id) ||
+      state.platformAccount?.installed?.find(item => item.id === job.id);
     $("#transfer-name").textContent = t(job.paused ? "paused" : tasks[job.kind]) + " · " + (game ? gameTitle(game) : t("launcher"));
     const progress = $("#bar");
     progress.setAttribute("aria-label", $("#transfer-name").textContent);
@@ -264,41 +434,72 @@
   }
 
   function render() {
-    const issue = connectionError || actionError || state?.error;
+    const account = state?.platformAccount;
+    const transferIssue = /^(?:Chunk verification failed|File verification failed|Manifest hash or platform mismatch):/
+      .test(state?.error) ? t("delivery_invalid") : state?.error;
+    const issue = connectionError || actionError || (account?.error && explain(account.error, "login_failed")) ||
+      (transferIssue && (explain(transferIssue) || transferIssue));
     $("#error-box").hidden = !issue;
-    $("#error").textContent = issue || "";
+    text("#error", issue || "");
     if (!state) return;
     renderLauncher();
-    renderList();
+    renderAccount();
+    if (!account || account.signedIn) renderList();
     renderJob();
     const current = state.games.find(item => item.id === managed);
-    const locked = pending || state.checking || !!state.job || !current?.installed || current.running;
-    $("#remove").disabled = $('[data-action="uninstall"]').disabled = locked;
-    $('[data-action="repair"]').disabled = locked || !current?.available;
+    const local = account?.installed?.find(item => item.id === managed);
+    const locked = pending || state.checking || !!state.job || current?.running || local?.running;
+    $("#remove").disabled = locked || !current?.installed;
+    $('[data-action="uninstall"]').disabled = locked || (!local && !current?.installed);
+    $('[data-action="repair"]').disabled = locked || !current?.installed || !current?.available || !can(current, "repair");
+  }
+
+  // An account change invalidates the old selection, search, and any open
+  // confirmation, even if both players happen to own the same product.
+  function clearAccountView() {
+    all("dialog[open]").forEach(dialog => dialog.close());
+    selected = managed = lastList = previousRows = actionError = "";
+    $("#query").value = "";
+    $("#remember").checked = false;
+    onlyInstalled = false;
+    requestedCheck = false;
+    $("#games").replaceChildren();
+    $("#toast").hidden = true;
+    $("main").scrollTop = 0;
+    all(".game-name,#title,#description,#transfer-name,#version,#install-note").forEach(node => node.textContent = "");
   }
 
   let booted = false;
   async function poll() {
-    if (loading) return;
-    loading = true;
+    if (loading) return loading;
+    const snapshotTask = updateSnapshot();
+    loading = snapshotTask;
+    try { await snapshotTask; } finally { loading = null; }
+  }
+
+  async function updateSnapshot() {
     const expected = generation;
     try {
       const snapshot = await window.launcher.state();
       if (expected !== generation) return;
-      if ((snapshot.error && snapshot.error !== state?.error) || (snapshot.job && !state?.job)) {
+      const account = snapshot.platformAccount;
+      if (state && (account?.signedIn !== state.platformAccount?.signedIn || account?.username !== state.platformAccount?.username)) {
+        clearAccountView();
+      }
+      if ((snapshot.error && snapshot.error !== state?.error) || (snapshot.job && !state?.job)
+          || (account?.error && account.error !== state?.platformAccount?.error)) {
         document.querySelector("dialog[open]")?.close();
-        if (snapshot.error) $("main").scrollTop = 0;
+        if (snapshot.error || account?.error) $("main").scrollTop = 0;
       }
       connectionError = "";
       state = snapshot;
       if (requestedCheck && !state.checking && !pending) {
-        if (!state.error && !state.offline) toast(t("checked"));
+        if (!state.error && !state.offline && !account?.error && !account?.offline) toast(t("checked"));
         requestedCheck = false;
       }
     } catch {
       connectionError = t("disconnected");
     } finally {
-      loading = false;
       if (expected === generation) {
         render();
         if (!booted && state && !connectionError) {
@@ -310,7 +511,7 @@
   }
 
   async function act(name, id = "", value = null) {
-    if (pending) return;
+    if (pending) return false;
     pending = true;
     generation++;
     actionError = "";
@@ -318,13 +519,26 @@
     try {
       await window.launcher.action(name, id, value);
       if (name === "check") requestedCheck = true;
+      if (name === "claim") {
+        selected = id;
+        $("#query").value = "";
+        onlyInstalled = false;
+      }
+      return true;
     } catch (error) {
-      actionError = error.message || t("disconnected");
+      // Electron may prefix IPC exceptions with the method name.
+      const code = error.message?.split(": ").at(-1);
+      actionError = t(code) || error.message || t("disconnected");
+      if (name === "claim") actionError = explain(error.message, "claim_failed");
       document.querySelector("dialog[open]")?.close();
       $("main").scrollTop = 0;
+      return false;
     } finally {
       pending = false;
       generation++;
+      // A poll sent before the action may still be in flight. Its stale
+      // response must not suppress the new one used when switching accounts.
+      if (loading) await loading;
       await poll();
       render();
     }
@@ -343,6 +557,10 @@
     const target = event.target.closest("button");
     if (!target || target.disabled) return;
     if (target.hasAttribute("data-close")) target.closest("dialog")?.close();
+    if (target.dataset.auth) {
+      act(target.dataset.auth, document.documentElement.lang, $("#remember").checked);
+      return;
+    }
     const action = target.dataset.action;
     if (!action) return;
     target.closest("dialog")?.close();
@@ -351,11 +569,18 @@
     if (["repair", "uninstall"].includes(action)) id = managed;
     if (["install", "update", "play"].includes(action)) id = selected;
     if (action === "updateLauncher") id = "launcher";
+    if (action === "claim") {
+      const product = target.dataset.product;
+      act(action, product).then(ok => {
+        if (ok && state.games.some(game => game.id === product)) toast(t("claimed"));
+      });
+      return;
+    }
     act(action, id);
   });
   $("#dismiss").onclick = () => {
     actionError = "";
-    if (state?.error) act("dismiss");
+    if (state?.error || state?.platformAccount?.error) act("dismiss");
     else render();
   };
   $("#manage").onclick = () => {
@@ -368,20 +593,39 @@
     $("#tools").close();
     $("#confirm").showModal();
   };
-  $("#settings").onclick = $("#launcher").onclick = () => $("#options").showModal();
+  $("#settings").onclick = $("#launcher").onclick = $("#welcome-version").onclick = () => $("#options").showModal();
+  $("#account").onclick = () => $("#profile").showModal();
+  $("#claim-open").onclick = $("#browse-free").onclick = () => $("#claims").showModal();
+  $("#manage-local").onclick = $("#device-open").onclick = () => {
+    $("#options").close();
+    $("#device").showModal();
+  };
+  $("#switch-account").onclick = async () => {
+    $("#profile").close();
+    $("#remember").checked = false;
+    const ok = await act("signOut");
+    if (ok && !state.platformAccount?.signedIn && !state.platformAccount?.error) {
+      act("signIn", document.documentElement.lang, false);
+    }
+  };
   for (const key of ["autoGame", "autoLauncher"]) {
     $("#" + key).onchange = event => act(key, "", event.target.checked);
   }
-  $("#language").onchange = event => {
-    zh = event.target.value === "zh-Hant";
-    try { localStorage.setItem("vr-language", event.target.value); } catch { /* in-memory preference */ }
+  function setLanguage(language) {
+    zh = language === "zh-Hant";
+    try { localStorage.setItem("vr-language", language); } catch { /* in-memory preference */ }
     translate();
     render();
-  };
+  }
+  $("#language").onchange = event => setLanguage(event.target.value);
+  $("#login-language").onclick = () => setLanguage(zh ? "en" : "zh-Hant");
   $("#query").oninput = render;
   $("#all").onclick = () => { onlyInstalled = false; render(); };
   $("#installed").onclick = () => { onlyInstalled = true; render(); };
-  $("#reset").onclick = () => { $("#query").value = ""; onlyInstalled = false; render(); };
+  $("#reset").onclick = () => {
+    if (!$("#query").value.trim() && !onlyInstalled && state?.platformAccount?.offline) act("check");
+    else { $("#query").value = ""; onlyInstalled = false; render(); }
+  };
   all(".shots button").forEach((el, i) => el.onclick = () => showPicture(i));
   $("#prev").onclick = () => showPicture(picture - 1);
   $("#next").onclick = () => showPicture(picture + 1);
@@ -389,7 +633,7 @@
     if ($("#viewer").open) {
       if (event.key === "ArrowLeft") showPicture(picture - 1);
       if (event.key === "ArrowRight") showPicture(picture + 1);
-    } else if (!document.querySelector("dialog[open]") && (event.metaKey || event.ctrlKey) && event.key === "f") {
+    } else if ($("aside").hidden === false && !document.querySelector("dialog[open]") && (event.metaKey || event.ctrlKey) && event.key === "f") {
       event.preventDefault();
       $("#query").select();
     }

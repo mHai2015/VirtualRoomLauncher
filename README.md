@@ -1,5 +1,27 @@
 # VirtualRoomLauncher
 
+## 1.3.0 · 單點登入 / Game single sign-on
+
+新版可從啟動器登入後直接選角。請先閱讀 [P2 接入與測試](docs/SingleSignOn.md)，配對新遊戲、專用伺服器、帳戶服務和發行政策。舊版開發客戶端沿用遊戲內登入。
+
+Pair a fresh game build, dedicated server, account service and SSO release policy. See [the integration guide](docs/SingleSignOn.md).
+
+## 1.2.0 · 私有下載 / Private delivery
+
+預設使用帳戶授權及核准版本。先讀 [P1 安裝與發行](docs/PrivateDelivery.md) 及 [發行中心](docs/DeliveryAdmin.md)。同層 VirtualRoomServices 的 Delivery.md 說明本機設定及選用 R2。下方 1.1.0 的舊 ZIP 和直接讀取遊戲來源流程僅適用未配置 gameDelivery 的舊模式。
+
+Start the paired P1 service first. The private launcher ZIP contains no game files. See [Private delivery](docs/PrivateDelivery.md) before packaging.
+
+## 1.1.0 · 平台帳戶 / Platform accounts
+
+1. 先啟動同層 VirtualRoomServices 的 `Start-Services.cmd`，保持服務視窗開啟。預設帳戶服務為 `http://127.0.0.1:8765`，發行檔案仍由 `feed/` 提供。新建工作區請讀下方設定。
+2. 開啟新版啟動器，在系統瀏覽器註冊或登入。若目前沒有遊戲，可先免費領取 MyVirtualRoom（Windows x64 開發版），或由本機後台授予資格。
+3. 本機 `Start-AccountAdmin.cmd` → 選帳戶 → **遊戲庫授權**，可預覽、限時授予、撤銷或恢復。版本上架仍由獨立發行中心負責。
+
+Start VirtualRoomServices first. Sign in or register in the system browser, then claim a free game or ask an operator to grant access. The launcher verifies your library with the service and available builds with the publisher key. See [Platform setup and limits / 設定與限制](docs/Platform.md). The 1.0 PDF guides and older downloads predate platform sign-in.
+
+![平台登入 / Platform sign-in](docs/figures/Platform-login.png)
+
 MyVirtualRoom 的獨立版桌面啟動器。支援搜尋多款遊戲、依平台與渠道取得版本、安裝、暫停、續傳、修復、更新、啟動及確認後卸載。啟動器與遊戲可分別設定自動更新。預設英文，在 **Settings → Language** 可切換正體中文。
 
 VirtualRoomLauncher is a desktop launcher for Windows, macOS and Linux. Players can install, update, repair and launch games. Publishers manage a signed catalog and build offline or online ZIPs from a separate local dashboard.
@@ -41,8 +63,8 @@ For version 1.0.0, the Windows development feed supports listed games. Archived 
 
 ## 玩家操作
 
-1. 以下以 MyVirtualRoom 已上架為例。搜尋 MyVirtualRoom。按 **Install** 安裝 `0.1.0-dev`（20261207）。開啟自動更新時，會繼續到 `0.2.0-dev`（20261215）。兩個版號為此次開發渠道使用。
-2. 若希望試手動更新，先在設定關閉 **Automatically update games**。安裝後可只更新，或按 **Update & play** 並等待遊戲啟動。按遊玩時再次查詢最新版本，有已知待更新版本就會先完成更新。離線時沿用已驗簽的目錄，無法取得未下載的更新。
+1. 先登入並取得商品授權。按 **Install** 直接安裝目前頻道最新的相容版本。已持有舊版時可重用通過驗證的資料塊。
+2. 若希望試手動更新，先在設定關閉 **Automatically update games**。按遊玩時再次查詢最新版本，有已知待更新版本就會先完成更新。帳戶服務離線時可管理本機安裝，恢復連線並驗權後方可下載與啟動。
 3. 傳輸期間可以暫停及繼續。中斷或取消後，重新開始同版本操作會重驗暫存區並重用完成的塊。遊戲執行中鎖定管理操作。
 4. 開啟主按鈕旁的 **⋯**，可修復或選擇卸載。卸載會要求再次確認。只移除受管理的遊戲檔案，保留玩家資料。設定頁顯示各平台實際遊戲庫位置。遊戲會獲得獨立的 `userdata` 目錄，帳戶資料由遊戲本身管理。
 5. 開啟時、每 30 分鐘或按檢查更新時會重新讀取目錄。啟動器自動更新預設開啟，關閉後可在設定中手動套用。有人正在遊玩時會延後自動更新啟動器。

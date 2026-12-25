@@ -1,6 +1,13 @@
 {
   "source": "feed",
+  "accountServer": "http://127.0.0.1:8765",
   "channel": "development",
-  "version": "1.0.0",
-  "build": 1
+  "version": "1.3.0",
+  "build": 4,
+  "worldAddress": "127.0.0.1:7777",
+  "launcherSource": null,
+  "gameDelivery": {
+    "environment": "development",
+    "objectOrigin": "http://127.0.0.1:8765"
+  }
 }

@@ -1,5 +1,9 @@
 # VirtualRoomLauncher 玩家 ZIP 發行指南
 
+**1.2.0 起**　預設為[私有下載](PrivateDelivery.md)，ZIP 只包含啟動器及公開連線設定。下列舊版離線和公開來源模式僅限未配置 gameDelivery 時使用。
+
+**1.1.0 起**　所有安裝包都需要可連線的帳戶服務。「離線」只指遊戲檔案隨包提供。預設回環網址限開發者在本機測試，交付給其他玩家前須設定已部署的 HTTPS `accountServer`。詳見[平台設定](Platform.md)。
+
 [English](ReleaseZIP.en.md) · [遊戲上架與還原](ReleaseAdmin.zh-Hant.md) · [發行 CLI](Publishing.md)
 
 **已上架遊戲，想直接交給其他玩家**　Windows 雙擊專案根目錄的 [BuildRelease.cmd](../BuildRelease.cmd)。等到命令視窗顯示成功，再從 `dist/releases/` 取出同名的 `.zip` 與 `.zip.sha256`。工具不會上傳，重複操作會建立不同檔名。
@@ -44,7 +48,7 @@
 
 - 將 ZIP 及校驗檔提供給相符平台與架構的玩家。請保留原有檔名。Windows 可用 `Get-FileHash -Algorithm SHA256 -LiteralPath ".\實際檔名.zip"` 對照校驗值。雜湊可檢查傳輸完整性，仍須透過可信來源交付。
 - **完整解壓縮**到一般資料夾，開啟其中的 `VirtualRoomLauncher` 目錄。Windows 執行 `VirtualRoomLauncher.exe`，macOS 開啟 `VirtualRoomLauncher.app`，Linux 執行 `./VirtualRoomLauncher`。請勿在 ZIP 內直接執行或只取出 EXE。離線包須保留旁邊的 `feed/`。
-- 在 **All games** 選遊戲並按 **Install**。可以從 **Settings → Language** 切換正體中文。首次安裝可能先裝基礎版，再更新至最新版。遊戲仍需其原生執行庫、硬體與必要的登入或遊戲服務。離線安裝不代表遊戲可以離線遊玩。
+- 透過系統瀏覽器登入，先領取遊戲或由後台開通，在個人庫按 **Install** 直接安裝相容最新版。可以從 **Settings → Language** 切換正體中文。遊戲仍需其原生執行庫、硬體與必要的登入或遊戲服務。
 - 玩家無需 Node.js 或 UE 編輯器。啟動器使用個人資料目錄管理遊戲庫。收到新版離線包時關閉舊啟動器、完整解壓到另一個空資料夾再啟動，保留同一頻道與公鑰，避免沿用舊的發行檔案。
 
 ![從隔離 ZIP 啟動後安裝測試遊戲並完成更新](figures/ZIP-installed.png)

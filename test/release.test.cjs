@@ -43,7 +43,8 @@ function fixture(t) {
     fs.writeFileSync(path.join(folder, 'never-ship.pem'), 'unrelated file');
   }
   fs.writeFileSync(path.join(root, 'launcher.json'), JSON.stringify({
-    channel: 'development', version, build: 3, source: 'local-data', ignored: 'do not include'
+    channel: 'development', version, build: 3, source: 'local-data', ignored: 'do not include',
+    accountServer: 'https://accounts.example.org'
   }));
   const key = path.join(temp, 'test.pem');
   keygen({ private: key, public: path.join(root, 'publisher.pem') });
@@ -92,17 +93,51 @@ run('an extracted offline release installs after the publisher directory moves',
   const base = path.join(folder, 'resources/app');
   const config = JSON.parse(fs.readFileSync(path.join(base, 'launcher.json')));
   assert.equal(config.ignored, undefined);
+  assert.equal(config.accountServer, 'https://accounts.example.org');
+  assert.ok(fs.existsSync(path.join(base, 'app/platform-client.cjs')));
+  assert.ok(fs.existsSync(path.join(base, 'app/browser-login.cjs')));
   assert.equal(path.resolve(base, config.source), path.join(folder, 'feed'));
   config.platform = trust.platform;
   config.publicKey = fs.readFileSync(path.join(base, 'publisher.pem'));
   const context = { trust, base, root: path.join(temp, 'library'), config };
   context.application = trust.chooseApplication(context);
   const library = new Library(context);
+  // Offline refers to the game files. Grant the fixture product on the account side.
+  library.account.session = { accountId: 'test', expires: Date.now() + 60000 };
+  library.account.request = async () => ({
+    items: [{ productId: 'sample', title: 'My Game', rights: { install: true } }], claimable: []
+  });
   await library.refresh();
   assert.equal(library.state().offline, false);
   await library.action('install', 'sample');
   await library.task;
   assert.equal(library.state().games[0].version, '1.0');
+});
+
+run('private ZIP excludes the game feed, secrets and local paths even with published games', async t => {
+  const { root, temp } = fixture(t);
+  const settings = path.join(root, 'launcher.json');
+  const cfg = JSON.parse(fs.readFileSync(settings));
+  cfg.launcherSource = null;
+  cfg.worldAddress = '127.0.0.1:7777';
+  cfg.gameDelivery = { environment: 'development', objectOrigin: cfg.accountServer, secret: 'never-copy' };
+  fs.writeFileSync(settings, JSON.stringify(cfg));
+  const result = await buildRelease({ root });
+  assert.equal(result.privateDelivery, true);
+  const folder = unpack(result, path.join(temp, 'player'));
+  assert.equal(fs.existsSync(path.join(folder, 'feed')), false);
+  const base = path.join(folder, 'resources/app');
+  const shipped = JSON.parse(fs.readFileSync(path.join(base, 'launcher.json')));
+  assert.equal(shipped.gameDelivery.secret, undefined);
+  assert.equal(shipped.source, undefined);
+  assert.equal(shipped.gameDelivery.objectOrigin, cfg.accountServer);
+  assert.equal(shipped.worldAddress, cfg.worldAddress);
+  assert.ok(fs.existsSync(path.join(base, 'app/game-launch.cjs')));
+  assert.ok(fs.existsSync(path.join(base, 'app/private-delivery.cjs')));
+  await assert.rejects(buildRelease({ root, source: 'local-data' }), /cannot override/);
+  cfg.gameDelivery.environment = 'production';
+  fs.writeFileSync(settings, JSON.stringify(cfg));
+  await assert.rejects(buildRelease({ root }), /HTTPS/);
 });
 
 run('online release pins its publisher and carries only the canonical HTTPS source', async t => {

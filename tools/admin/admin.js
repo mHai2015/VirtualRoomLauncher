@@ -168,7 +168,7 @@ function renderList() {
       : '使用「新增遊戲」選擇第一份封裝。';
   if (state.zip.onlineOnly) {
     $('#empty h1').textContent = '產生連線安裝包';
-    $('#empty p').textContent = '點「發行 ZIP」驗證公開發行目錄並打包啟動器。管理遊戲請以 --out 指定已同步的本機目錄。';
+    $('#empty p').textContent = '點「發行 ZIP」打包啟動器。管理遊戲請以 --out 指定已同步的本機目錄。';
   }
   $('#detail').hidden = !selected;
   if (selected) renderDetail(current());
@@ -199,7 +199,7 @@ function renderDetail(game) {
   $('#visibility').className = game.listed ? 'danger' : 'primary';
   $('#impact').textContent = archived
     ? '遊戲仍維持下架。請先從下列存檔還原所有版本，再決定是否重新上架。'
-    : game.listed ? '下架會影響所有平台與頻道。玩家已安裝的副本仍可遊玩。'
+    : game.listed ? '目錄下架會影響所有平台與頻道。請先在各環境硬下架，若只想阻止新領取請用停售。'
       : '所有版本都在本機發行目錄。可遷移到其他目錄保存，或直接重新上架。';
   $('#versions').textContent = game.releases.length;
   const rows = $('#history');
@@ -217,10 +217,88 @@ function renderDetail(game) {
       node('td', release.build), node('td', size(release.size)));
     rows.append(row);
   }
+  const builds = $('#delivery-build');
+  const previous = builds.value;
+  builds.replaceChildren(...releases.map(release => new Option([
+    platformName[release.platform], release.channel, release.version, 'Build ' + release.build
+  ].join(' · '), release.sha256)));
+  if (releases.some(r => r.sha256 === previous)) builds.value = previous;
+  renderDelivery();
+}
+
+const policyLabels = { active: '已核准', stopped: '已停售', withdrawn: '已硬下架' };
+const loginLabels = { sso: '單點登入', legacy: '遊戲內登入' };
+const policyHints = {
+  active: '允許符合資格的玩家領取和下載。請確認處理器架構與實際封裝一致。若含 LocalAccounts，僅限本機開發測試。',
+  stopped: '停止新領取，已持有的玩家仍可安裝、更新和遊玩。',
+  withdrawn: '停止此目標的新領取、下載授權、更新及從啟動器遊玩。已發出的短效連結到期前仍可能有效。保留檔案與玩家資料。'
+};
+
+function deliverySelection() {
+  const game = current();
+  const release = game.releases.find(r => r.sha256 === $('#delivery-build').value);
+  const policy = state.delivery.find(p => p.environment === $('#environment').value);
+  const arch = $('#architecture').value;
+  const targets = policy.releases.filter(r => r.productId === game.id);
+  const approved = targets.find(r => r.os === release?.platform && r.channel === release.channel && r.arch === arch);
+  return { game, release, policy, arch, targets, approved };
+}
+
+function renderDelivery(keepMode = false) {
+  const { game, release, policy, arch, targets, approved } = deliverySelection();
+  const same = approved && release?.build === approved.build;
+  const select = $('#launch-mode');
+  const requiresSso = targets.some(row => row.launchMode === 'sso');
+  select.disabled = policy.environment === 'production' || requiresSso;
+  if (select.disabled) select.value = 'sso';
+  else if (keepMode !== true) select.value = approved ? (approved.launchMode || 'legacy') : 'sso';
+  const modeChange = same && (approved.launchMode || 'legacy') !== select.value;
+  const note = $('#delivery-state');
+  note.dataset.status = policy.error ? 'error' : approved?.status || '';
+  note.textContent = policy.error || (approved
+    ? policyLabels[approved.status] + ' · Build ' + approved.build + ' · ' + arch + '　' + policyHints[approved.status]
+    : '此目標尚未核准。請核對簽署版本、平台、頻道及實際封裝架構。');
+  if (!policy.error && requiresSso) {
+    note.textContent += ' 此遊戲所有平台與頻道均須單點登入。尚未遷移的版本無法遊玩。';
+  }
+  $('#delivery-path').textContent = policy.policy;
+  $('#approve').disabled = Boolean(policy.error || !release || !game.listed || release.build < approved?.build ||
+    (same && approved.status === 'active' && !modeChange));
+  $('#approve').textContent = same && approved.status !== 'active' ? '恢復供應' : '核准版本';
+  $('#stop-sale').disabled = !same || approved.status !== 'active';
+  $('#withdraw').disabled = !same || approved.status === 'withdrawn';
+  $('#delivery-targets').replaceChildren(...targets.map(row => {
+    const button = node('button', [platformName[row.os], row.arch, row.channel,
+      'Build ' + row.build, loginLabels[row.launchMode || 'legacy'], policyLabels[row.status]].join(' · '));
+    const match = game.releases.find(r => r.platform === row.os && r.channel === row.channel && r.build === row.build);
+    button.disabled = !match;
+    button.setAttribute('aria-pressed', Boolean(same && row === approved));
+    button.onclick = () => {
+      $('#delivery-build').value = match.sha256;
+      $('#architecture').value = row.arch;
+      renderDelivery();
+    };
+    return button;
+  }));
+}
+
+function reviewDelivery(status, label) {
+  const { game, release, policy, arch, targets, approved } = deliverySelection();
+  const launchMode = status === 'active' ? $('#launch-mode').value : (approved.launchMode || 'legacy');
+  const enablingSso = status === 'active' && launchMode === 'sso' && !targets.some(row => row.launchMode === 'sso');
+  const hint = enablingSso ? '服務讀取政策後，此遊戲的所有平台與頻道都必須使用單點登入。舊版遊戲內登入會失效，硬下架也不會解除限制。'
+    : policyHints[status];
+  showDecision('delivery', [
+    ['遊戲', game.title + ' · ' + game.id], ['發行環境', policy.environment],
+    ['平台與頻道', [platformName[release.platform], arch, release.channel].join(' · ')],
+    ['登入方式', loginLabels[launchMode]],
+    ['版本', release.version + ' · Build ' + release.build], ['清單 SHA-256', release.sha256], ['政策檔案', policy.policy]
+  ], hint, { id: game.id, revision: state.revision, status, environment: policy.environment,
+    os: release.platform, arch, channel: release.channel, build: release.build, launchMode, policyRevision: policy.revision }, label);
 }
 
 function renderKey() {
-  $('#identity').textContent = state.canSign ? '可簽署發行' : '唯讀模式';
+  $('#identity').textContent = state.canSign ? '可簽署發行' : '簽署已鎖定';
   $('#key').textContent = state.canSign ? '鎖定簽署' : '選擇發行私鑰';
   $('#fingerprint').textContent = '公鑰指紋  ' + state.fingerprint.slice(0, 16);
   $('#fingerprint').title = state.fingerprint;
@@ -237,13 +315,16 @@ async function unlock() {
 }
 
 async function refresh(resume = true) {
+  const first = !state;
   state = await api('state');
+  if (first && state.zip.arch) $('#architecture').value = state.zip.arch;
   $('#zip').disabled = false;
   $('#add').disabled = $('#key').disabled = state.zip.onlineOnly;
   $('#feed-label').textContent = state.zip.onlineOnly ? '公開發行目錄' : '本機發行目錄';
   $('#feed').textContent = state.feed ?? (state.zip.onlineSource || '請在「發行 ZIP」中指定網址。');
   $('#channel').textContent = state.channel;
-  $('#scope').textContent = state.zip.onlineOnly ? '目前僅提供連線打包，不會建立本機目錄。' : state.custom
+  $('#scope').textContent = state.zip.onlineOnly ? '目前僅提供連線打包，不會建立本機目錄。' : state.zip.privateDelivery
+    ? '簽署版本後，請在私有下載區核准對應的 Build。只有服務端啟用的政策會影響玩家。' : state.custom
     ? '此目錄與啟動器來源分開。部署時先同步區塊和清單，最後切換 catalog.json。'
     : '啟動器成功重新整理後生效。此工具只寫入本機，不會上傳。';
   renderKey();
@@ -253,6 +334,18 @@ async function refresh(resume = true) {
 }
 
 function updateZipMode() {
+  const restricted = state.zip.privateDelivery;
+  $('#zip-private').hidden = !restricted;
+  $('.zip-modes').hidden = restricted;
+  if (restricted) {
+    $('#zip-private').textContent = '私有下載 · ' + state.zip.environment +
+      '　ZIP 僅含啟動器。玩家登入後由帳戶服務提供已核准遊戲。' +
+      (state.zip.local ? '目前使用本機帳戶服務，限開發機測試。' : '');
+    $('#zip-local').hidden = $('#zip-web').hidden = true;
+    $('#zip-offline').disabled = $('#zip-online').disabled = $('#zip-source').disabled = true;
+    $('#zip-build').disabled = false;
+    return;
+  }
   const online = $('#zip-online').checked;
   $('#zip-local').hidden = online;
   $('#zip-web').hidden = !online;
@@ -279,15 +372,17 @@ function openZip() {
   $('#zip-dialog').showModal();
 }
 
-function zipResult({ file, checksumFile, sha256, size: bytes, online, games }) {
-  message((online ? '連線' : '離線') + '安裝包已產生 · ' + size(bytes) + ' · 可安裝 ' + games.length + ' 款遊戲');
+function zipResult({ file, checksumFile, sha256, size: bytes, online, games, privateDelivery }) {
+  message(privateDelivery ? '私有下載啟動器已產生 · ' + size(bytes) + ' · 不含遊戲本體'
+    : (online ? '連線' : '離線') + '安裝包已產生 · ' + size(bytes) + ' · 可安裝 ' + games.length + ' 款遊戲');
   const summary = node('dl');
   for (const [key, value] of [['ZIP', file], ['校驗檔', checksumFile], ['SHA-256', sha256]]) {
     const detail = node('dd');
     detail.append(node('code', value));
     summary.append(node('dt', key), detail);
   }
-  $('#message').append(summary, node('p', '請將 ZIP 及校驗檔提供給玩家。解壓縮整個資料夾後即可啟動。'));
+  $('#message').append(summary, node('p', privateDelivery && state.zip.local
+    ? '僅供開發機測試。請先啟動本機帳戶服務。' : '請將 ZIP 及校驗檔提供給玩家。解壓縮整個資料夾後即可啟動。'));
 }
 
 function lane() {
@@ -333,7 +428,7 @@ function showDecision(action, items, explanation, params, label) {
   decision = { action, params };
   const publishing = action === 'publish';
   const transfer = isTransfer(action);
-  const remove = action === 'visibility' && !params.listed;
+  const remove = (action === 'visibility' && !params.listed) || params.status === 'withdrawn';
   $('#confirm-title').textContent = label;
   $('#summary').replaceChildren();
   for (const [key, value] of items) $('#summary').append(node('dt', key), node('dd', value));
@@ -349,7 +444,7 @@ function showDecision(action, items, explanation, params, label) {
   $('#commit').className = remove ? 'danger' : 'primary';
   $('#commit').textContent = {
     publish: '確認發佈', visibility: remove ? '確認下架' : '確認重新上架',
-    archive: '確認遷移', restore: '確認還原'
+    archive: '確認遷移', restore: '確認還原', delivery: '確認' + label
   }[action];
   updateConfirmation();
   $('#back').textContent = publishing ? '返回修改' : '取消';
@@ -395,7 +490,7 @@ async function changeVisibility() {
   const game = current();
   if (!await unlock()) return;
   const text = game.listed
-    ? '所有平台和頻道都會下架。玩家重新整理後無法新裝、更新或修復，已安裝的副本仍可遊玩和卸載。版本與檔案都會保留。'
+    ? '所有平台和頻道都會從簽署目錄下架。版本與檔案都會保留。請先確認所有已部署的下載政策都已硬下架。'
     : '將驗證所有已保留的版本和下載區塊，成功後恢復原有平台和頻道。';
   showDecision('visibility', [
     ['遊戲', game.title], ['遊戲 ID', game.id], ['受影響版本', game.releases.length], ['寫入目錄', state.feed]
@@ -436,6 +531,7 @@ async function follow(job) {
   const modal = $('#progress');
   const publishing = job.action === 'publish';
   const operation = {
+    delivery: '正在檢查版本並更新下載政策',
     zip: '正在驗證並產生 ZIP',
     publish: '正在分塊與簽署', visibility: '正在驗證並更新目錄',
     archive: '正在遷移並驗證存檔', restore: '正在驗證並還原存檔'
@@ -443,6 +539,7 @@ async function follow(job) {
   $('#operation').textContent = operation + ' · ' + job.id;
   $('#progress-help').textContent = job.action === 'zip'
     ? '請保留終端機視窗。打包完成後會顯示檔案位置與 SHA-256。'
+    : job.action === 'delivery' ? '完成檢查後才會替換本機政策。'
     : '請保留終端機視窗，完成簽署後才會切換目錄。';
   modal.showModal();
   try {
@@ -450,7 +547,7 @@ async function follow(job) {
       const bar = $('progress');
       if (job.total) bar.value = job.done / job.total * 100;
       else bar.removeAttribute('value');
-      $('#amount').textContent = !job.total ? '準備中…' : job.action !== 'visibility'
+      $('#amount').textContent = !job.total ? '準備中…' : !['visibility', 'delivery'].includes(job.action)
         ? size(job.done) + ' / ' + size(job.total) : job.done + ' / ' + job.total + ' 個區塊';
       await new Promise(resolve => setTimeout(resolve, 350));
       job = await api('job');
@@ -466,9 +563,16 @@ async function follow(job) {
   $('#search').value = '';
   filter = 'all';
   await refresh(false);
+  if (job.action === 'delivery') {
+    const { environment, status, build, legacy } = job.result;
+    message([job.id, environment, 'Build ' + build, policyLabels[status]].join(' · ') +
+      '。本機政策已更新。' + (legacy ? '此版本含有 LocalAccounts，僅供本機測試。' : ''));
+    return;
+  }
   if (isTransfer(job.action)) return transferResult(job);
   const done = publishing ? '已發佈 Build ' + job.result.build : job.result.listed ? '已重新上架' : '已下架';
-  message(job.id + ' ' + done + '。' + (state.custom ? '請依序部署到玩家使用的來源。' : '請在啟動器檢查更新。'));
+  message(job.id + ' ' + done + '。' + (state.zip.privateDelivery ? '請核對私有下載的核准版本。'
+    : state.custom ? '請依序部署到玩家使用的來源。' : '請在啟動器檢查更新。'));
 }
 
 $('#search').oninput = () => { if (state) renderList(); };
@@ -483,7 +587,7 @@ $('#zip-form').onsubmit = event => {
   event.preventDefault();
   if ($('#zip-build').disabled) return;
   run(async () => {
-    const data = Object.fromEntries(new FormData($('#zip-form')));
+    const data = state.zip.privateDelivery ? { mode: 'private' } : Object.fromEntries(new FormData($('#zip-form')));
     await follow(await api('zip', { ...data, revision: state.revision }));
   });
 };
@@ -495,6 +599,12 @@ $('#key').onclick = () => run(async () => {
 });
 $('#add').onclick = () => run(() => openEditor());
 $('#release').onclick = () => run(() => openEditor(current()));
+$('#environment').onchange = $('#architecture').onchange = $('#delivery-build').onchange = renderDelivery;
+$('#launch-mode').onchange = () => renderDelivery(true);
+for (const [id, status] of [['approve', 'active'], ['stop-sale', 'stopped'], ['withdraw', 'withdrawn']]) {
+  const button = $('#' + id);
+  button.onclick = () => run(() => reviewDelivery(status, button.textContent));
+}
 $('#visibility').onclick = () => run(changeVisibility);
 $('#archive').onclick = () => run(() => transfer('archive'));
 $('#restore').onclick = () => run(() => transfer('restore'));

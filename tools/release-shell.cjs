@@ -19,6 +19,7 @@ const libraries = {
 
 // Keep this list in sync with bootstrap.cjs and the files referenced by ui/.
 const application = ['bootstrap.cjs', 'runtime.cjs',
+  'app/browser-login.cjs', 'app/platform-client.cjs', 'app/private-delivery.cjs', 'app/game-launch.cjs',
   'app/main.cjs', 'app/preload.cjs', 'app/feed.cjs', 'app/installer.cjs', 'app/library.cjs',
   'ui/index.html', 'ui/bridge.js', 'ui/launcher.css', 'ui/launcher.js', 'ui/valley.svg',
   'ui/QingquanOcean-Island.png', 'ui/QingquanOcean-Walking.png',

@@ -10,6 +10,13 @@
   <script src="launcher.js" defer></script>
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" id="artwork">
+    <defs>
+      <clipPath id="outline">
+        <path d="M40 466 30 441 51 408 59 398 47 371 78 341 58 319 65 293 98 258 87 214 109 183 128 158 157 90 175 68 207 51 259 33 276 34 348 60 383 77 402 98 418 131 410 171 410 191 402 198 429 260 434 287 420 302 398 332 383 344 405 368 436 389 436 405 462 445 456 512 48 512Z"/>
+      </clipPath>
+    </defs>
+  </svg>
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 42" width="36" height="38" aria-hidden="true">
@@ -21,8 +28,12 @@
       <span>VirtualRoom</span>
     </div>
     <span id="offline" class="notice" hidden><i data-icon="offline"></i><span data-t="offline"></span></span>
+    <button id="login-language" class="flat" hidden><i data-icon="globe"></i><span></span></button>
     <button id="refresh" class="flat" data-action="check"><i data-icon="sync"></i><span></span></button>
     <button id="settings" class="flat"><i data-icon="settings"></i><span data-t="settings"></span></button>
+    <button id="account" aria-haspopup="dialog" hidden>
+      <span class="avatar"></span><span class="username"></span><i data-icon="down"></i>
+    </button>
   </header>
   <div class="workspace">
     <aside>
@@ -33,6 +44,7 @@
         <button id="installed" aria-pressed="false" data-t="installed"></button>
       </div>
       <nav id="games"></nav>
+      <button id="claim-open" class="flat" hidden><i data-icon="gift"></i><span data-t="freeGames"></span></button>
       <button id="launcher" class="flat">
         <i data-icon="layers"></i><span><strong id="launcher-version"></strong><small id="launcher-status"></small></span><i data-icon="chevron"></i>
       </button>
@@ -42,17 +54,43 @@
         <i data-icon="warning"></i><span id="error"></span>
         <button id="dismiss" data-label="dismiss"><i data-icon="close"></i></button>
       </div>
+      <section id="welcome" aria-labelledby="welcome-title" hidden>
+        <svg class="portrait" viewBox="0 0 512 512" aria-hidden="true">
+          <image href="T_FieldJournal.png" width="1536" height="1024" clip-path="url(#outline)"/>
+        </svg>
+        <div class="account-copy">
+          <div class="kicker" data-t="account"></div>
+          <div role="status">
+            <h1 id="welcome-title"></h1>
+            <p id="welcome-detail"></p>
+          </div>
+          <div id="credentials">
+            <button id="sign-in" class="primary" data-auth="signIn"><span data-t="browserSignIn"></span><i data-icon="external"></i></button>
+            <button id="register" class="secondary" data-auth="register" data-t="register"></button>
+            <div class="login-preferences">
+              <label><input id="remember" type="checkbox"><span data-t="remember"></span></label>
+              <button id="recover" data-auth="recover" data-t="recover"></button>
+            </div>
+            <small id="remember-note" data-t="storage_unavailable" hidden></small>
+          </div>
+          <button id="cancel-sign-in" class="secondary" data-action="cancelSignIn" hidden>
+            <i data-icon="sync"></i><span data-t="cancel"></span>
+          </button>
+        </div>
+        <div class="welcome-foot">
+          <button id="welcome-version" class="flat"><i data-icon="layers"></i><span></span></button>
+          <button id="manage-local" class="flat"><i data-icon="drive"></i><span data-t="thisDevice"></span></button>
+        </div>
+      </section>
       <section id="empty">
-        <i data-icon="search"></i><h2 id="empty-title" data-t="loading"></h2><button id="reset" class="secondary" hidden></button>
+        <i data-icon="search"></i><h2 id="empty-title" data-t="loading"></h2>
+        <p id="empty-detail" hidden></p>
+        <button id="browse-free" class="primary" hidden><i data-icon="gift"></i><span data-t="freeGames"></span></button>
+        <button id="reset" class="secondary" hidden></button>
       </section>
       <article hidden>
         <section class="hero">
           <svg class="traveller" viewBox="0 0 512 512" aria-hidden="true">
-            <defs>
-              <clipPath id="outline">
-                <path d="M40 466 30 441 51 408 59 398 47 371 78 341 58 319 65 293 98 258 87 214 109 183 128 158 157 90 175 68 207 51 259 33 276 34 348 60 383 77 402 98 418 131 410 171 410 191 402 198 429 260 434 287 420 302 398 332 383 344 405 368 436 389 436 405 462 445 456 512 48 512Z"/>
-              </clipPath>
-            </defs>
             <image href="T_FieldJournal.png" width="1536" height="1024" clip-path="url(#outline)"/>
           </svg>
           <div class="copy">
@@ -65,6 +103,7 @@
               <button id="manage" class="secondary" data-label="manage" hidden><i data-icon="more"></i></button>
             </div>
             <p id="install-note" hidden></p>
+            <p id="rights-note" hidden></p>
           </div>
         </section>
         <section class="meta">
@@ -100,7 +139,29 @@
     <label class="setting"><span data-t="autoGame"></span><input id="autoGame" type="checkbox" role="switch"></label>
     <label class="setting"><span data-t="autoLauncher"></span><input id="autoLauncher" type="checkbox" role="switch"></label>
     <div class="setting"><span><strong id="self-version"></strong><small id="self-status"></small></span><button id="self-update" class="secondary"></button></div>
+    <div class="setting" id="device-row" hidden>
+      <span><strong data-t="thisDevice"></strong><small id="server"></small></span>
+      <button id="device-open" class="secondary" data-t="manageLocal"></button>
+    </div>
     <div class="path"><small data-t="folder"></small><span id="folder"></span></div>
+  </dialog>
+  <dialog id="profile" aria-labelledby="profile-title">
+    <h2><span id="profile-title" data-t="account"></span><button data-label="close" data-close><i data-icon="close"></i></button></h2>
+    <div class="identity"><span class="avatar"></span><strong class="username"></strong></div>
+    <button class="secondary" id="switch-account"><i data-icon="sync"></i><span data-t="switchAccount"></span></button>
+    <button class="secondary" id="sign-out" data-action="signOut"><i data-icon="exit"></i><span data-t="signOut"></span></button>
+    <small id="account-locked" data-t="close_game" hidden></small>
+  </dialog>
+  <dialog id="claims" aria-labelledby="claims-title">
+    <h2><span id="claims-title" data-t="freeGames"></span><button data-label="close" data-close><i data-icon="close"></i></button></h2>
+    <p data-t="claimHelp"></p>
+    <div id="offers"></div>
+  </dialog>
+  <dialog id="device" aria-labelledby="device-title">
+    <h2><span id="device-title" data-t="thisDevice"></span><button data-label="close" data-close><i data-icon="close"></i></button></h2>
+    <p data-t="deviceHelp"></p>
+    <div id="local-games"></div>
+    <p id="no-local-games" data-t="none"></p>
   </dialog>
   <dialog id="tools">
     <h2><span data-t="manage"></span><button data-label="close" data-close><i data-icon="close"></i></button></h2>
@@ -110,6 +171,7 @@
   </dialog>
   <dialog id="confirm">
     <h2 data-t="confirm"></h2><p class="game-name"></p><p data-t="confirmText"></p>
+    <p id="shared-warning" data-t="sharedWarning" hidden></p>
     <div class="actions">
       <button class="secondary" data-close data-t="cancel" autofocus></button>
       <button class="secondary danger" data-action="uninstall" data-t="uninstall"></button>

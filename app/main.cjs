@@ -7,6 +7,7 @@ const { cleanup } = require("./installer.cjs");
 
 async function start(context) {
   const { app, BrowserWindow, ipcMain, session, protocol, net } = context.electron;
+  if (!context.config.accountServer) throw new Error("Configure accountServer in launcher.json or install the new desktop package.");
   const library = new Library(context);
   const ui = path.join(context.application.dir, "ui");
   const home = "room://launcher/index.html";
@@ -45,7 +46,7 @@ async function start(context) {
     if (!ready) {
       context.ready();
       ready = true;
-      refresh();
+      library.initialize().catch(error => { library.error = error.message; });
     }
   });
   ipcMain.handle("room:action", (event, name, id, value) => {
@@ -62,7 +63,10 @@ async function start(context) {
     win.focus();
   });
   // Interrupted transfers are verified and resumed on the next install or update.
-  app.on("before-quit", () => library.abort?.abort("cancel"));
+  app.on("before-quit", () => {
+    library.abort?.abort("cancel");
+    library.account.pending?.abort();
+  });
   app.on("window-all-closed", () => app.quit());
   if (!context.application.isTrial) {
     await cleanup(library.file("launcher"), [context.application.dir], { keepStaging: true }).catch(error => {
@@ -72,6 +76,9 @@ async function start(context) {
   await win.loadURL(home);
   win.show();
   setInterval(refresh, 30 * 60 * 1000).unref();
+  setInterval(() => {
+    if (ready && library.account && !library.account.pending) void library.account.sync();
+  }, 5 * 60 * 1000).unref();
 }
 
 module.exports = { start };

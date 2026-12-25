@@ -28,7 +28,7 @@ function shell(dir, standalone) {
   const source = /^https:\/\//i.test(config.source) ? config.source :
     standalone ? "feed" : path.relative(dir, path.resolve(root, config.source)).split(path.sep).join("/");
   fs.writeFileSync(path.join(dir, "launcher.json"), JSON.stringify({ ...config, source }, null, 2));
-  if (standalone && source === "feed") {
+  if (standalone && source === "feed" && !config.gameDelivery) {
     // Cross packages contain the signed list. Publish matching platform builds via HTTPS.
     fs.mkdirSync(path.join(dir, "feed"));
     fs.copyFileSync(path.resolve(root, config.source, "catalog.json"), path.join(dir, "feed/catalog.json"));
