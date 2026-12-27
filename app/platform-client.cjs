@@ -42,7 +42,7 @@ class PlatformClient {
     this.origin = accountOrigin(context.config.accountServer);
     this.context = context;
     this.policy = deliveryConfig(context.config);
-    this.vault = context.electron?.safeStorage;
+    this.vault = context.testAccounts ? undefined : context.electron?.safeStorage;
     this.directory = path.join(context.root, ".accounts", hash(this.origin));
     this.tokenFile = path.join(this.directory, "session.bin");
     this.query = new URLSearchParams({ os: context.config.platform, arch: process.arch, channel: context.config.channel });

@@ -29,7 +29,7 @@ async function start(context) {
       sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false
     }
   });
-  win.removeMenu();
+  if (process.platform !== "darwin") win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", event => event.preventDefault());
   const checkSender = event => {
@@ -74,6 +74,7 @@ async function start(context) {
     });
   }
   await win.loadURL(home);
+  if (context.testAccounts) win.setTitle("VirtualRoom Launcher · TEST · 127.0.0.1:18765");
   win.show();
   setInterval(refresh, 30 * 60 * 1000).unref();
   setInterval(() => {

@@ -15,6 +15,12 @@ const { keygen, publish } = require("../tools/publish.cjs");
 
 const services = path.resolve(__dirname, "../../VirtualRoomServices");
 const python = process.env.VRL_PYTHON || (process.platform === "win32" ? "python" : "python3");
+const platform = trust.platform;
+const gameEntry = {
+  windows: "MyVirtualRoom/Binaries/Win64/MyVirtualRoom.exe",
+  macos: "MyVirtualRoom.app/Contents/MacOS/MyVirtualRoom",
+  linux: "MyVirtualRoom/Binaries/Linux/MyVirtualRoom"
+}[platform];
 
 for (const stage of ["P0", "P1", "P2"]) test(stage +
   " browser registration, claim, second-game grant, revocation and empty library over HTTP", { timeout: 60000 }, async t => {
@@ -32,15 +38,15 @@ for (const stage of ["P0", "P1", "P2"]) test(stage +
   const channel = "development";
   const environment = "development";
   const approve = (productId, status, build = 1) => require("../tools/delivery.cjs").approveDelivery({
-    policy, source: out, publicKey, environment, productId, os: "windows", arch: process.arch, channel, build, status,
+    policy, source: out, publicKey, environment, productId, os: platform, arch: process.arch, channel, build, status,
     launchMode: sso ? "sso" : "legacy"
   });
   fs.mkdirSync(source);
   for (const id of ["myvirtualroom", "secondgame"]) {
-    const entry = sso ? "MyVirtualRoom/Binaries/Win64/MyVirtualRoom.exe" : "inert";
+    const entry = sso ? gameEntry : "inert";
     fs.mkdirSync(path.dirname(path.join(source, entry)), { recursive: true });
     fs.writeFileSync(path.join(source, entry), "fixture-" + id);
-    publish({ source, out, id, key, title: id, entry, platform: "windows", channel, build: 1, version: "1" });
+    publish({ source, out, id, key, title: id, entry, platform, channel, build: 1, version: "1" });
   }
   const configFile = path.join(base, "delivery.json");
   if (privateMode) {
@@ -56,6 +62,7 @@ from server import Accounts, Server
 products = json.loads(Path("products.example.json").read_text("utf-8"))
 for product in products.values():
     product["targets"][0]["arch"] = sys.argv[2]
+    product["targets"][0]["os"] = sys.argv[4]
 games = {"SecondGame": {"slots":3, "name":"Second", "key":secrets.token_urlsafe(40)}}
 accounts = Accounts(Path(sys.argv[1]), secrets.token_urlsafe(40), games=games, products=products)
 from delivery_store import DeliveryStore
@@ -63,7 +70,7 @@ delivery = DeliveryStore(sys.argv[3]) if sys.argv[3] else None
 with Server(("127.0.0.1", 0), accounts, delivery=delivery) as server:
     print(server.server_port, flush=True)
     server.serve_forever()
-`, db, process.arch, privateMode ? configFile : ""], { cwd: services, windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
+`, db, process.arch, privateMode ? configFile : "", platform], { cwd: services, windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => {
     if (child.exitCode === null && !child.signalCode && child.pid) {
       const stopped = once(child, "exit");
@@ -97,7 +104,7 @@ with Server(("127.0.0.1", 0), accounts, delivery=delivery) as server:
     } catch (error) { browserError = error; throw error; }
   }
 
-  const config = { source: "feed", channel: "development", accountServer: origin, platform: "windows",
+  const config = { source: "feed", channel: "development", accountServer: origin, platform,
     publicKey: fs.readFileSync(publicFile), build: 2, version: "1.1.0" };
   if (privateMode) Object.assign(config, { source: "unreachable", launcherSource: null,
     gameDelivery: { environment, objectOrigin: origin } });
@@ -134,7 +141,7 @@ AdminStore(sys.argv[1]).set_entitlement(sys.argv[2], "SecondGame", int(sys.argv[
     // an inherited stdin pipe and let a stand-in UE client redeem it over HTTP.
     let finished;
     const simulate = t.mock.method(require("node:child_process"), "spawn", (file, args, options) => {
-      assert.ok(file.endsWith("MyVirtualRoom.exe"));
+      assert.ok(file.endsWith(path.normalize(gameEntry)));
       assert.equal(args[0], "127.0.0.1:7777");
       assert.ok(args[1].startsWith("-UserDir=") && args[1].includes("test profiles"));
       assert.deepEqual(args.slice(2), ["-VRSLaunchPipe"]);
@@ -167,7 +174,7 @@ AdminStore(sys.argv[1]).set_entitlement(sys.argv[2], "SecondGame", int(sys.argv[
   }
   if (privateMode) {
     const request = { productId: "myvirtualroom", operation: "repair", environment, channel,
-      os: "windows", arch: process.arch, build: 1 };
+      os: platform, arch: process.arch, build: 1 };
     const post = (route, body) => lib.account.authorized("/v1/launcher/downloads" + route,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const grant = await post("", request);

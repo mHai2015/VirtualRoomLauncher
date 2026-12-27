@@ -22,7 +22,7 @@ class Library {
     this.privateGames = Boolean(this.account?.policy);
     const source = this.config.launcherSource === undefined && !this.privateGames
       ? this.config.source : this.config.launcherSource;
-    this.feed = this.privateGames && !source ? null : new Feed(context.base, source);
+    this.feed = context.testAccounts || (this.privateGames && !source) ? null : new Feed(context.base, source);
     this.installed = new Map();
     this.processes = new Map();
     this.checking = false;
@@ -39,6 +39,7 @@ class Library {
       if (cache) this.setCatalog(cache);
     } catch (error) { this.error = error.message; }
 
+    if (context.testAccounts) return;
     for (const item of fs.readdirSync(this.root, { withFileTypes: true })) {
       const id = item.name;
       if (!item.isDirectory() || !this.trust.token.test(id) || id === "launcher") continue;

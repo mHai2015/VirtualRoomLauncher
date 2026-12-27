@@ -103,6 +103,24 @@ test("only OS-encrypted refresh credentials survive, with a single rotation on c
   assert.equal(restored.items.size, 0);
 });
 
+test("local account tests sync rights without reading feeds, remembered tokens or installed games", async t => {
+  const { context, release } = project(t);
+  release("sample", 1);
+  context.testAccounts = true;
+  context.electron = { safeStorage: { isAsyncEncryptionAvailable: async () => true } };
+  const lib = new Library(context);
+  await lib.initialize();
+  assert.equal(lib.feed, null);
+  assert.equal(lib.state().platformAccount.rememberAvailable, false);
+  assert.equal(lib.state().launcher.disabled, true);
+  lib.account.session = grant();
+  lib.account.request = async () => ({ items: [owned], claimable: [] });
+  await lib.check();
+  assert.deepEqual(lib.state().games.map(game => game.id), ["sample"]);
+  assert.equal(lib.state().games[0].available, false);
+  await assert.rejects(lib.action("install", "sample"));
+});
+
 test("private shelf intersects signed releases, blocks stale access and cancels auto-updates on revocation", async t => {
   const { context, release } = project(t);
   release("sample", 1, true);

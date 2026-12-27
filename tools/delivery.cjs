@@ -39,7 +39,13 @@ function findBuild(catalog, row) {
 // boundary never accepts a policy path supplied by the browser.
 function policyPath(policy, environment) {
   check(environments.includes(environment), '發行環境無效。');
-  const target = path.resolve(policy);
+  let target = path.resolve(policy);
+  // macOS spells the system temporary directories /var and /tmp. Resolve only
+  // those OS aliases before comparing with the real feed and checking parents.
+  if (process.platform === 'darwin') {
+    const alias = target.match(/^\/(?:var|tmp)(?=\/)/)?.[0];
+    if (alias && fs.realpathSync(alias) === '/private' + alias) target = '/private' + target;
+  }
   check(path.basename(target) === 'policy.json', '政策檔案必須命名為 policy.json。');
   for (let dir = path.dirname(target); dir !== path.dirname(dir); dir = path.dirname(dir)) {
     const entry = stat(dir);
@@ -163,7 +169,8 @@ function approveDelivery(options) {
       check(readPolicy({ policy, publicKey, environment }).revision === prior.revision, '政策已變更，請重新整理。');
       fs.renameSync(temp, policy);
     } finally { fs.rmSync(temp, { force: true }); }
-    return { ...next, policy, environment, revision: digest(data), legacy };
+    // Keep the operator's configured spelling in admin responses.
+    return { ...next, policy: path.resolve(options.policy), environment, revision: digest(data), legacy };
   }));
 }
 

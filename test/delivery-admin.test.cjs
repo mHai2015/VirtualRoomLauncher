@@ -91,6 +91,17 @@ test('reject unknown targets, altered signed releases, corrupt chunks and policy
   assert.deepEqual(fs.readdirSync(path.dirname(policy)), ['policy.json']);
 });
 
+test('system temp paths do not allow linked policy directories or policies under the feed',
+  { skip: process.platform !== 'darwin' }, t => {
+    const { stage, options, deliveryRoot, feed } = fixture(t);
+    stage('meadow', 1);
+    fs.mkdirSync(deliveryRoot);
+    fs.symlinkSync(feed, path.join(deliveryRoot, 'development'));
+    assert.throws(() => approveDelivery(options), /包含連結/);
+    assert.throws(() => approveDelivery({ ...options, policy: path.join(feed, 'policy.json') }), /之外/);
+    assert.equal(fs.existsSync(path.join(feed, 'policy.json')), false);
+  });
+
 test('legacy account code stays local and cannot be approved for staging or production', t => {
   const { stage, options, deliveryRoot, source } = fixture(t);
   fs.mkdirSync(path.join(source, 'LocalAccounts'));

@@ -7,6 +7,7 @@ const { createHash } = require("node:crypto");
 const root = path.resolve(__dirname, "..");
 const files = {};
 function visit(relative) {
+  if (path.basename(relative) === ".DS_Store") return;
   const file = path.join(root, relative);
   const stat = fs.lstatSync(file);
   if (stat.isDirectory()) {

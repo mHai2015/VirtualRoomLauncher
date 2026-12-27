@@ -6,7 +6,7 @@
 
 同層 VirtualRoomServices 需要 `delivery.json`。首次請看服務專案 `Delivery.md`，準備 Python 3.11+ 與 Node.js 22.12+，用 [發行中心](DeliveryAdmin.md) 核准發行版本。一般帳戶服務和啟動器均為 P1 才能建立私人下載工作階段。
 
-1. 雙擊服務專案的 `Start-Services.cmd`，再開啟 `dist/win32-x64/VirtualRoomLauncher.exe`。
+1. 雙擊服務專案的 `Start/Windows/Start-Services.cmd`，再開啟 `dist/win32-x64/VirtualRoomLauncher.exe`。
 2. 登入、加入免費遊戲或讓管理員授權。即使簽署目錄有更新版本，玩家只會安裝當前環境、產品、平台、架構和頻道的核准版本。
 3. 安裝、更新和修復會檢查可重用區塊。暫停或連線中斷後可以重試。完整性檢查失敗不會切換至新版本。切換帳戶後舊下載不會自動進入遊戲。
 4. 發行中心可設定停售或硬下架。請見[環境及生命週期操作](DeliveryAdmin.md)。若授權不可用，先核對產品映射、帳戶資格、核准 Build、簽署公鑰和網域設定。已安裝的程式檔可以從裝置管理移除。

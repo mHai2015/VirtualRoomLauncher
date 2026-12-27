@@ -1,5 +1,21 @@
 # VirtualRoomLauncher
 
+## macOS 本機帳戶測試
+
+1. 使用專案鎖定的 macOS Electron 45.7.0。若尚未安裝，請看[開發及封裝](#開發及封裝)。已安裝時不需要重新下載。
+2. 先執行同層 `VirtualRoomServices/Start/macOS/Start-TestServices.command`，再雙擊 [Start-TestLauncher.command](Start-TestLauncher.command)。也可從原始碼目錄執行 `npm start -- --test-accounts`。
+3. 確認視窗標題有 **TEST**，用瀏覽器建立測試帳戶、登入，再從「免費遊戲」將 MyVirtualRoom 加入遊戲庫。服務限定 `127.0.0.1:18765`。關閉測試服務會刪除臨時帳戶與授權，請勿使用正式密碼。
+
+這個模式只在原始碼版開放，使用獨立的 `.local/test-profile/`，不保存登入憑證，也不讀取發行目錄或下載更新。未配發簽署遊戲時，遊戲顯示為暫時無法安裝。正式桌面版仍使用 `launcher.json`、簽章及私有下載授權。
+
+跨專案測試請執行 `node --test test/platform-integration.cjs`。若系統 Python 版本較舊，可將環境變數 `VRL_PYTHON` 設成可用的 Python 3.11 以上版本完整路徑。測試根據目前作業系統和架構建立小型臨時發行檔，用獨立子程序驗證單次碼，不啟動 UE。
+
+### macOS 發行中心
+
+雙擊 [LauncherAdmin.command](LauncherAdmin.command) 會在瀏覽器開啟本機發行中心。它可使用 Node.js 22.12 以上版本，或重用本專案的 Electron。發行中心網址僅供本機使用。完成後按 Ctrl+C 關閉服務。
+
+從 Git 取得的工作區沒有私人發行目錄，遊戲清單會是空的。查看狀態不需要私鑰。正式發行前請依 [發行手冊](docs/Publishing.md) 準備配對的目錄和簽署環境，請勿用臨時試玩副本發布遊戲。
+
 ## 1.3.0 · 單點登入 / Game single sign-on
 
 新版可從啟動器登入後直接選角。請先閱讀 [P2 接入與測試](docs/SingleSignOn.md)，配對新遊戲、專用伺服器、帳戶服務和發行政策。舊版開發客戶端沿用遊戲內登入。
@@ -14,9 +30,9 @@ Start the paired P1 service first. The private launcher ZIP contains no game fil
 
 ## 1.1.0 · 平台帳戶 / Platform accounts
 
-1. 先啟動同層 VirtualRoomServices 的 `Start-Services.cmd`，保持服務視窗開啟。預設帳戶服務為 `http://127.0.0.1:8765`，發行檔案仍由 `feed/` 提供。新建工作區請讀下方設定。
+1. 先啟動同層 VirtualRoomServices 的 `Start/Windows/Start-Services.cmd`，保持服務視窗開啟。預設帳戶服務為 `http://127.0.0.1:8765`，發行檔案仍由 `feed/` 提供。新建工作區請讀下方設定。
 2. 開啟新版啟動器，在系統瀏覽器註冊或登入。若目前沒有遊戲，可先免費領取 MyVirtualRoom（Windows x64 開發版），或由本機後台授予資格。
-3. 本機 `Start-AccountAdmin.cmd` → 選帳戶 → **遊戲庫授權**，可預覽、限時授予、撤銷或恢復。版本上架仍由獨立發行中心負責。
+3. 本機 `Start/Windows/Start-AccountAdmin.cmd` → 選帳戶 → **遊戲庫授權**，可預覽、限時授予、撤銷或恢復。版本上架仍由獨立發行中心負責。
 
 Start VirtualRoomServices first. Sign in or register in the system browser, then claim a free game or ask an operator to grant access. The launcher verifies your library with the service and available builds with the publisher key. See [Platform setup and limits / 設定與限制](docs/Platform.md). The 1.0 PDF guides and older downloads predate platform sign-in.
 
