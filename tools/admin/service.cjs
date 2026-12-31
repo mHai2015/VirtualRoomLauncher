@@ -143,6 +143,14 @@ function createService({ root, out, key, deliveryRoot, picker = pickPath }) {
     try {
       // This read-only operation never forwards a signing path, arbitrary output
       // directory or any client-supplied packaging switches to the worker.
+      if (action === 'remote') {
+        ensure(privateDelivery && !onlineOnly, '請先指定本機私有下載鏡像。');
+        const environment = data.profile?.environment;
+        ensure(['staging', 'production'].includes(environment) && ['check', 'export', 'zip'].includes(data.mode),
+          '請指定遠端發行環境與操作。');
+        return start(action, { root, id: 'VirtualRoomLauncher', feed, policy: policyFile(environment),
+          profile: data.profile, mode: data.mode });
+      }
       if (action === 'zip') {
         if (privateDelivery) {
           ensure(data.mode === 'private' && !data.source, '私有下載模式只提供啟動器 ZIP。');

@@ -2,6 +2,8 @@
 
 VirtualRoomLauncher 1.3.0 · P2 · VirtualRoomServices
 
+**Windows 遠端登入**　請先按 [Windows 遠端發行](WindowsRemoteRelease.md) 準備逐款受信任的遊戲入口。每個產品檢查服務遊戲 ID、原生檔名和 SSO 模式，並隔離帳戶的使用者目錄。只有 `dedicated` 模式會傳入指定世界位址。維護期間收到 HTTP 503 `maintenance` 時會提示稍後重試。下列根目錄設定供開發使用。
+
 ## 開發環境
 
 1. 使用接入 P2 的 VirtualRoomServices 帳戶服務、專用伺服器和 UE 遊戲客戶端。既有的舊遊戲封裝不會自動支援單點登入。請重新封裝客戶端並排除 LocalAccounts、金鑰、帳戶庫及伺服器設定。
@@ -31,6 +33,8 @@ Pair the P2 service with a fresh UE client and its dedicated server. Set the tru
 
 Prepare all supported platforms and channels before switching. Once the service reads an SSO approval it records a permanent requirement for the entire game in that database. Old login builds will stop working. Approve compatible builds or withdraw the legacy targets. Subsequent approvals in that policy inherit SSO across builds and targets, even after withdrawal.
 
-The launcher checks authorization and the signed release before requesting a one-use grant. It passes the server address first for MyVirtualRoom, followed by a separate per-account user directory argument and the `-VRSLaunchPipe` flag. The game reads one newline-terminated UTF-8 JSON document from private stdin with `code`, `productId`, `build` and `serviceGameId`. Exchange the first three values within 60 seconds at `POST /v1/games/{serviceGameId}/launch/exchange` on the configured account service. Never pass the platform bearer or the grant in process arguments, environment, logs or files. Use the resulting game session to load characters and obtain a world ticket.
+The launcher checks authorization and the signed release before requesting a one-use grant. Remote MyVirtualRoom routes use `-VRSWorld=host:port` with a per-account user directory and `-VRSLaunchPipe`. The UE client must exchange the grant, obtain a world ticket and prepare AES-GCM before ClientTravel. Local development without `ssoGames` and other dedicated games retain the positional server address.
+
+The game reads one newline-terminated UTF-8 JSON document from private stdin with `code`, `productId`, `build` and `serviceGameId`. Exchange the first three values within 60 seconds at `POST /v1/games/{serviceGameId}/launch/exchange` on the configured account service. Never pass the platform bearer or the grant in process arguments, environment, logs or files. Use the resulting game session to load characters and obtain a world ticket.
 
 Run `node --test test/*.test.cjs` and `node --test test/platform-integration.cjs` with the paired service available in the sibling directory. The P2 integration case uses a temporary account and a real child pipe with a stand-in game process. It exercises exchange, replay rejection and the character API. Test your actual UE build with the corresponding server before external distribution.

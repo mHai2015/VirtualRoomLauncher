@@ -9,7 +9,7 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { token, verifyCatalog, verifyManifest } = require('../runtime.cjs');
 const { inspectCatalog } = require('./publish.cjs');
-const { verifyLocalGame } = require('./game-archive.cjs');
+const { verifyLocalGame, readConfigFile } = require('./game-archive.cjs');
 const { requireSsoEntry } = require('../app/game-launch.cjs');
 
 const environments = ['development', 'staging', 'production'];
@@ -77,15 +77,27 @@ function readPolicy({ policy, publicKey, environment }) {
   return { ...data, revision: digest(raw) };
 }
 
-function verifyFiles(source, catalog, row, environment, onProgress) {
+function verifyFiles(source, catalog, row, environment, onProgress, expectedEntry) {
   const release = findBuild(catalog, row);
   check(release, '簽署目錄找不到指定的已上架版本。');
   // Reuse archive verification for path, size, SHA-256 and manifest checks.
   verifyLocalGame(source, { id: row.productId, releases: [release] }, onProgress);
   const raw = fs.readFileSync(path.join(source, release.manifest));
   const { data } = verifyManifest(release, catalog.payload, row.productId, raw);
+  if (expectedEntry !== undefined) check(data.entry === expectedEntry, 'SSO 入口與已核准的遊戲清單不符。');
   let legacy = false;
   for (const file of data.files) {
+    if (expectedEntry !== undefined) {
+      if (/\.(?:ini|cfg|json|toml|ya?ml)$/i.test(file.path)) {
+        const text = readConfigFile(source, file);
+        check(!/(?:https?|wss?):\/\/(?:localhost\b|127\.|0\.0\.0\.0\b|10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|\[::1\])/i.test(text) &&
+          !/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/.test(text),
+          '遊戲設定中含有本機服務網址或私鑰標記，請先重建。');
+      }
+      check(!/(^|\/)(?:Saved|SaveGames|Backups?|[^/]*\.(?:sav|bak|dmp|log))(?:\/|$)/i.test(file.path) &&
+        !(environment === 'production' && /\.pdb$/i.test(file.path)),
+        '遠端封裝含執行紀錄、備份或本機存檔，請重新建置。');
+    }
     check(!/(^|\/)(?:\.env[^/]*|\.git|\.ssh|\.aws|VirtualRoomServices|credentials(?:\.json)?|[^/]*\.(?:db|sqlite3?|key|pem|pfx|p12)(?:-.*)?)(?:\/|$)/i.test(file.path),
       '封裝包含可能的私鑰、憑證或資料庫，請重新建置客戶端。');
     if (/(^|\/)LocalAccounts(?:\/|$)/i.test(file.path)) legacy = true;
@@ -96,7 +108,7 @@ function verifyFiles(source, catalog, row, environment, onProgress) {
     try { requireSsoEntry(row.productId, row.os, data.entry); }
     catch { throw new Error('單點登入需選用 UE 遊戲執行檔。Windows 請選 MyVirtualRoom/Binaries/Win64/ 下的遊戲程式。'); }
   }
-  return legacy;
+  return { legacy, entrySha256: data.files.find(file => file.path === data.entry).sha256 };
 }
 
 function locked(file, operation) {
@@ -158,7 +170,7 @@ function approveDelivery(options) {
         if (current && older) check(current.sha256 === older.sha256, '已核准的 Build 不可重新指派。');
       }
       if (previous?.build === next.build) check(findBuild(prior.catalog, previous), '請使用新的 Build。');
-      legacy = verifyFiles(source, catalog, next, environment, onProgress);
+      legacy = verifyFiles(source, catalog, next, environment, onProgress).legacy;
       check(environment !== 'production' || mode === 'sso', '正式環境必須使用單點登入。');
     }
     const data = JSON.stringify({ schema: 1, environment, catalog, releases }) + '\n';
@@ -184,7 +196,7 @@ function main() {
   console.log(JSON.stringify(result));
 }
 
-module.exports = { approveDelivery, readPolicy, environments };
+module.exports = { approveDelivery, readPolicy, environments, verifyFiles };
 if (require.main === module) {
   try { main(); }
   catch (error) { console.error(error.message); process.exitCode = 1; }

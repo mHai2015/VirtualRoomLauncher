@@ -92,6 +92,50 @@ test("launch failures never reflect process errors, operator environment or secr
   assert.deepEqual(env, { SystemRoot: "system", Path: "bin" });
 });
 
+test("remote routes pin native entry, SSO and service before issuing a grant", async t => {
+  const { run, account, config, calls, launch, item } = setup(t);
+  const route = { mode: "dedicated", serviceGameId, worldAddress: "realm.example.org:7778", entry };
+  config.ssoGames = {};
+  await assert.rejects(run(), /sso_entry/);
+  config.ssoGames[id] = { ...route, entry: "wrapper.exe" };
+  await assert.rejects(run(), /sso_entry/);
+  config.ssoGames[id] = { ...route, serviceGameId: "Other" };
+  await assert.rejects(run(), /sso_entry/);
+  config.ssoGames[id] = route;
+  item.launchMode = "legacy";
+  await assert.rejects(run(), /sso_entry/);
+  assert.equal(calls.length, 0);
+  item.launchMode = "sso";
+  account.policy.environment = "staging";
+  await run();
+  const [, args, options] = launch.mock.calls[0].arguments;
+  assert.deepEqual(args, ["-UserDir=C:\\Game folder\\Player 1", "-VRSWorld=" + route.worldAddress, "-VRSLaunchPipe"]);
+  assert.equal(options.env.MVR_ACCOUNTS_URL, undefined);
+});
+
+for (const mode of ["dedicated", "local"]) test("other remote games preserve " + mode + " arguments", async t => {
+  const { account, config, grant, item, launch, release } = setup(t);
+  const productId = "secondgame";
+  const native = "SecondGame/Binaries/Win64/SecondGame.exe";
+  grant.serviceGameId = "SecondGame";
+  account.items.set(productId, { ...item, productId, serviceGameId: grant.serviceGameId });
+  account.policy.environment = "production";
+  const route = { serviceGameId: grant.serviceGameId, entry: native, mode };
+  if (mode === "dedicated") route.worldAddress = "realm.example.org:7778";
+  config.ssoGames = { [productId]: route };
+  await startGame({ executable: native, args: [], account, epoch: 1, config, id: productId,
+    data: { entry: native }, release, onSpawn: () => {} });
+  const expected = mode === "dedicated" ? [route.worldAddress, "-VRSLaunchPipe"] : ["-VRSLaunchPipe"];
+  assert.deepEqual(launch.mock.calls[0].arguments[1], expected);
+});
+
+test("maintenance never spawns a game or forwards the unavailable response", async t => {
+  const { account, launch, run } = setup(t);
+  account.authorized = async () => { throw Object.assign(new Error("maintenance"), { status: 503 }); };
+  await assert.rejects(run(), /maintenance/);
+  assert.equal(launch.mock.callCount(), 0);
+});
+
 test("world addresses are bare host:port values and only UE inner binaries receive the pipe", () => {
   for (const invalid of ["host:", "-log:9999", "127.0.0.1:0", "host:70000", "host:99?option",
     "host:80 -flag", "some/host:88", "https://games.example.org:443", "127.0.0.256:7777", "127.0.0.1:7777"]) {

@@ -10,6 +10,8 @@ const { Readable } = require('node:stream');
 const crypto = require('node:crypto');
 const { inflateRawSync } = require('node:zlib');
 const { buildRelease } = require('../tools/release.cjs');
+const { remoteRelease } = require('../tools/remote-release.cjs');
+const { approveDelivery } = require('../tools/delivery.cjs');
 const { keygen, publish, setListed } = require('../tools/publish.cjs');
 const { Library } = require('../app/library.cjs');
 const trust = require('../runtime.cjs');
@@ -156,6 +158,54 @@ run('online release pins its publisher and carries only the canonical HTTPS sour
   const config = JSON.parse(fs.readFileSync(path.join(folder, 'resources/app/launcher.json')));
   assert.equal(config.source, 'https://cdn.example.org/releases/');
   assert.deepEqual(fs.readFileSync(path.join(folder, 'resources/app/publisher.pem')), fs.readFileSync(path.join(root, 'publisher.pem')));
+});
+
+test('Windows remote candidate requires a matching signed launcher-only feed and isolates game data', {
+  skip: process.platform !== 'win32' || process.arch !== 'x64'
+}, async t => {
+  const { root, temp, options } = fixture(t);
+  const profile = structuredClone(require('../docs/remote-release.example.json'));
+  profile.games.length = 1;
+  const { productId, build, entry } = profile.games[0];
+  const { environment, channel } = profile;
+  fs.mkdirSync(path.dirname(path.join(options.source, entry)), { recursive: true });
+  fs.writeFileSync(path.join(options.source, entry), 'inert game');
+  publish({ ...options, entry, channel, build, id: productId });
+  const policy = path.join(temp, 'control', 'policy.json');
+  approveDelivery({ policy, environment, source: options.out, productId, build, os: 'windows', arch: 'x64',
+    channel, status: 'active', launchMode: 'sso', publicKey: fs.readFileSync(path.join(root, 'publisher.pem')) });
+  const remote = { root, profile, feed: options.out, policy, mode: 'zip' };
+  let online = options.out;
+  t.mock.method(https, 'get', (url, opts, receive) => {
+    assert.equal(url.href, profile.launcherSource + 'catalog.json');
+    const response = Readable.from([fs.readFileSync(path.join(online, 'catalog.json'))]);
+    response.statusCode = 200;
+    queueMicrotask(() => receive(response));
+    return response;
+  });
+  await assert.rejects(remoteRelease(remote), /game metadata/);
+  online = path.join(temp, 'public-updates');
+  const source = path.join(temp, 'payload');
+  for (const file of ['app/main.cjs', 'ui/index.html']) {
+    fs.mkdirSync(path.dirname(path.join(source, file)), { recursive: true });
+    fs.writeFileSync(path.join(source, file), 'launcher only');
+  }
+  const launcher = { ...options, source, out: online, id: 'launcher', entry: 'app/main.cjs' };
+  publish(launcher);
+  await assert.rejects(remoteRelease(remote), /launcher/);
+  publish({ ...launcher, channel });
+  const candidate = await remoteRelease(remote);
+  assert.equal(candidate.launcherSha256, crypto.createHash('sha256').update('runtime').digest('hex'));
+  const folder = unpack(candidate, path.join(temp, 'player'));
+  const raw = fs.readFileSync(path.join(folder, 'resources/app/launcher.json'), 'utf8');
+  const config = JSON.parse(raw);
+  assert.equal(config.ssoGames[productId].entry, entry);
+  assert.equal(config.accountServer, profile.accountServer);
+  assert.equal(config.launcherSource, profile.launcherSource);
+  assert.equal(config.gameDelivery.objectOrigin, profile.objectOrigin);
+  assert.doesNotMatch(raw, /development|127\.0\.0|local-data|never-ship/);
+  assert.ok(!fs.existsSync(path.join(folder, 'feed')));
+  assert.ok(!fs.existsSync(path.join(folder, 'resources/app/app/never-ship.pem')));
 });
 
 run('stale catalogs and corrupt chunks cannot produce a distributable file', async t => {

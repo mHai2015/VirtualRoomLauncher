@@ -143,6 +143,12 @@ dialog { color: inherit; border: 0; padding: 0; border-radius: 16px; width: min(
 #editor { width: min(94%, 700px); }
 #zip-dialog { width: min(94%, 555px); }
 #zip-dialog .form-content { grid-template-columns: minmax(0, 1fr); }
+#remote-dialog { width: min(94%, 625px); }
+#remote-games, #remote-games fieldset { display: grid; gap: 10px; min-width: 0; }
+#remote-games fieldset { border: 1px solid var(--stroke); border-radius: 10px; padding: 12px; }
+#remote-games legend { font-weight: 600; overflow-wrap: anywhere; }
+#remote-games label[hidden] { display: none; }
+#remote-games input[name=entry] { font: 13px monospace; }
 .zip-target { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 15px; color: #eefbf6; background: #153d3a; }
 .zip-target i, .zip-target svg { width: 29px; height: 29px; color: #86dfc3; }
 .zip-target div { min-width: 0; overflow-wrap: anywhere; }

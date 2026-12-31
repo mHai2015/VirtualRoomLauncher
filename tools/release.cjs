@@ -44,8 +44,8 @@ function playerGuide(config, online, games) {
   return instructions.join('\r\n') + '\r\n';
 }
 
-function settings(root, override) {
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'launcher.json'), 'utf8'));
+function settings(root, override, remote) {
+  const config = remote ?? JSON.parse(fs.readFileSync(path.join(root, 'launcher.json'), 'utf8'));
   if (!platform || typeof config.version !== 'string' || !/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(config.version) ||
       typeof config.channel !== 'string' || !token.test(config.channel) ||
       !Number.isSafeInteger(config.build) || config.build < 1) throw new Error('Invalid launcher version, build or channel');
@@ -64,6 +64,7 @@ function settings(root, override) {
     // Whitelist only public settings. Never include the private feed path or provider secrets.
     return { target: launcherSource, config: { version: config.version, build: config.build,
       channel: config.channel, accountServer, launcherSource, gameDelivery: { environment, objectOrigin },
+      ...(remote && { ssoGames: remote.ssoGames }),
       ...(config.worldAddress !== undefined && { worldAddress: worldAddress(config.worldAddress, local) }) } };
   }
   const source = override ?? config.source;
@@ -91,9 +92,10 @@ function outputFolder(root) {
   return folder;
 }
 
-async function buildRelease({ root = project, source, expectedRevision, allowEmpty = false, onProgress } = {}) {
+async function buildRelease({ root = project, source, expectedRevision, allowEmpty = false, onProgress,
+  remote, beforeCommit } = {}) {
   root = fs.realpathSync(root);
-  const { target, config } = settings(root, source);
+  const { target, config } = settings(root, source, remote);
   // Re-export only the public key. No publisher private key is required for either mode.
   const key = crypto.createPublicKey(fs.readFileSync(path.join(root, 'publisher.pem')));
   if (key.asymmetricKeyType !== 'ed25519') throw new Error('Expected Ed25519 publisher.pem');
@@ -102,7 +104,7 @@ async function buildRelease({ root = project, source, expectedRevision, allowEmp
   const { games, online, entries, revision } = privateDelivery && !target ?
     { games: [], online: true, entries: [] } : await planFeed({
     source: target, platform, channel: config.channel, publicKey, expectedRevision,
-    launcherOnly: privateDelivery, allowEmpty: privateDelivery || allowEmpty
+    launcherOnly: privateDelivery, requireLauncher: !!remote, allowEmpty: privateDelivery || allowEmpty
   });
   const output = outputFolder(root);
   const kind = privateDelivery ? 'Private-' + config.gameDelivery.environment :
@@ -116,6 +118,15 @@ async function buildRelease({ root = project, source, expectedRevision, allowEmp
   const temp = path.join(output, '.' + crypto.randomUUID() + '.part');
   let checksumWritten = false;
   try {
+    // Record the exact EXE for the operator's Authenticode check. The ZIP writer
+    // verifies this digest again while copying, catching a changed runtime.
+    let launcherSha256;
+    if (remote) {
+      const executable = shell.entries.find(item => item.name === 'VirtualRoomLauncher.exe');
+      const digest = crypto.createHash('sha256');
+      for await (const block of fs.createReadStream(executable.file)) digest.update(block);
+      launcherSha256 = executable.sha256 = digest.digest('hex');
+    }
     const items = [...shell.entries, { name: 'README.txt', data: playerGuide(config, online, games) }, ...entries];
     const zip = await writeZip(temp, items.map(item => ({ ...item, name: 'VirtualRoomLauncher/' + item.name })), onProgress);
     if (!online) {
@@ -125,10 +136,11 @@ async function buildRelease({ root = project, source, expectedRevision, allowEmp
         throw new Error('Catalog changed. Refresh and try again.');
       }
     }
+    beforeCommit?.();
     fs.writeFileSync(checksumFile, zip.sha256 + '  ' + filename + '\n', { flag: 'wx', flush: true });
     checksumWritten = true;
     fs.renameSync(temp, file);
-    return { file, checksumFile, ...zip, games, online, privateDelivery };
+    return { file, checksumFile, ...zip, games, online, privateDelivery, ...(remote && { launcherSha256 }) };
   } catch (error) {
     if (checksumWritten) fs.rmSync(checksumFile, { force: true });
     fs.rmSync(temp, { force: true });
@@ -165,7 +177,7 @@ async function main() {
   console.log('Checksum:', result.checksumFile);
 }
 
-module.exports = { buildRelease };
+module.exports = { buildRelease, outputFolder, settings };
 if (require.main === module) main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;

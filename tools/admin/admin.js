@@ -319,6 +319,7 @@ async function refresh(resume = true) {
   state = await api('state');
   if (first && state.zip.arch) $('#architecture').value = state.zip.arch;
   $('#zip').disabled = false;
+  $('#remote-release').disabled = state.zip.onlineOnly || !state.zip.privateDelivery;
   $('#add').disabled = $('#key').disabled = state.zip.onlineOnly;
   $('#feed-label').textContent = state.zip.onlineOnly ? '公開發行目錄' : '本機發行目錄';
   $('#feed').textContent = state.feed ?? (state.zip.onlineSource || '請在「發行 ZIP」中指定網址。');
@@ -372,16 +373,20 @@ function openZip() {
   $('#zip-dialog').showModal();
 }
 
-function zipResult({ file, checksumFile, sha256, size: bytes, online, games, privateDelivery }) {
+function zipResult({ file, checksumFile, sha256, size: bytes, online, games, privateDelivery, environment, launcherSha256 }) {
   message(privateDelivery ? '私有下載啟動器已產生 · ' + size(bytes) + ' · 不含遊戲本體'
     : (online ? '連線' : '離線') + '安裝包已產生 · ' + size(bytes) + ' · 可安裝 ' + games.length + ' 款遊戲');
   const summary = node('dl');
-  for (const [key, value] of [['ZIP', file], ['校驗檔', checksumFile], ['SHA-256', sha256]]) {
+  const entries = [['ZIP', file], ['校驗檔', checksumFile], ['ZIP SHA-256', sha256]];
+  if (launcherSha256) entries.push(['EXE SHA-256', launcherSha256]);
+  for (const [key, value] of entries) {
     const detail = node('dd');
     detail.append(node('code', value));
     summary.append(node('dt', key), detail);
   }
-  $('#message').append(summary, node('p', privateDelivery && state.zip.local
+  $('#message').append(summary, node('p', environment
+    ? environment + ' 候選包。尚未發佈，請先核對 Windows 簽章和遠端登入。'
+    : privateDelivery && state.zip.local
     ? '僅供開發機測試。請先啟動本機帳戶服務。' : '請將 ZIP 及校驗檔提供給玩家。解壓縮整個資料夾後即可啟動。'));
 }
 
@@ -532,12 +537,15 @@ async function follow(job) {
   const publishing = job.action === 'publish';
   const operation = {
     delivery: '正在檢查版本並更新下載政策',
+    remote: '正在核對遠端發行設定與遊戲物件',
     zip: '正在驗證並產生 ZIP',
     publish: '正在分塊與簽署', visibility: '正在驗證並更新目錄',
     archive: '正在遷移並驗證存檔', restore: '正在驗證並還原存檔'
   }[job.action];
   $('#operation').textContent = operation + ' · ' + job.id;
-  $('#progress-help').textContent = job.action === 'zip'
+  $('#progress-help').textContent = job.action === 'remote'
+    ? '請保留終端機視窗。只檢查已核准的 Windows x64 版本，不會修改政策。'
+    : job.action === 'zip'
     ? '請保留終端機視窗。打包完成後會顯示檔案位置與 SHA-256。'
     : job.action === 'delivery' ? '完成檢查後才會替換本機政策。'
     : '請保留終端機視窗，完成簽署後才會切換目錄。';
@@ -559,6 +567,17 @@ async function follow(job) {
   if (job.state !== 'done') throw new Error(job.error || '無法確認操作結果，請重新整理。');
   for (const dialog of all('dialog[open]')) dialog.close();
   if (job.action === 'zip') return zipResult(job.result);
+  if (job.action === 'remote') {
+    const { environment, channel, mode, file, builds } = job.result;
+    if (mode === 'zip') return zipResult(job.result);
+    message(environment + ' / ' + channel + ' · ' + builds.length + ' 款遊戲通過離線檢查。' +
+      (file ? '設定已匯出至 ' + file : '未連線、未修改政策或玩家設定。'));
+    for (const item of builds) {
+      $('#message').append(node('p', item.productId + ' · Build ' + item.build + ' · 入口 SHA-256'),
+        node('code', item.entrySha256));
+    }
+    return;
+  }
   selected = job.id;
   $('#search').value = '';
   filter = 'all';
@@ -581,6 +600,77 @@ for (const button of all('[data-filter]')) button.onclick = () => {
   if (state) renderList();
 };
 $('#refresh').onclick = () => run(() => refresh());
+const remoteForm = $('#remote-form');
+function remoteTargets() {
+  const environment = remoteForm.elements.environment.value;
+  const channel = environment === 'staging' ? 'beta' : 'stable';
+  const policy = state.delivery.find(value => value.environment === environment);
+  remoteForm.dataset.revision = policy?.revision || '';
+  const rows = policy?.releases.filter(row => row.os === 'windows' && row.arch === 'x64' &&
+    row.channel === channel && row.status !== 'withdrawn') || [];
+  // Do not carry staging URLs into a production export (or vice versa).
+  for (const input of all('#remote-form input[type=url]')) input.value = '';
+  $('#remote-games').replaceChildren();
+  const valid = rows.length && rows.every(row => row.launchMode === 'sso');
+  $('#remote-hint').textContent = policy?.error || (!rows.length
+    ? '請先在「私有下載」核准此環境與頻道的單點登入版本。'
+    : !valid ? '仍有舊登入版本。請先逐一核准 SSO 或下架。'
+    : '核對 ' + rows.length + ' 款 SSO 遊戲。請勿填入憑證、一次性網址或密碼。');
+  for (const button of all('#remote-form .actions button')) {
+    button.disabled = !valid || (button.value === 'zip' && (state.platform !== 'windows' || state.zip.arch !== 'x64'));
+  }
+  if (!valid) return;
+  for (const row of rows) {
+    const fieldset = node('fieldset');
+    fieldset.dataset.product = row.productId;
+    fieldset.dataset.build = row.build;
+    fieldset.append(node('legend', row.productId + ' · Build ' + row.build + ' · ' + policyLabels[row.status]));
+    function add(title, name, element = node('input')) {
+      const label = node('label', title);
+      element.name = name;
+      element.required = true;
+      label.append(element);
+      fieldset.append(label);
+      return element;
+    }
+    const name = new Map([['myvirtualroom', 'MyVirtualRoom'], ['magictower3d', 'MagicTower3D'],
+      ['mahjong3d', 'Mahjong3D']]).get(row.productId);
+    add('服務端遊戲 ID', 'serviceGameId').value = name || '';
+    const entry = add('原生遊戲入口', 'entry');
+    if (name) entry.value = name + '/Binaries/Win64/' + name + (channel === 'stable' ? '-Win64-Shipping.exe' : '.exe');
+    const mode = add('連線模式', 'mode', node('select'));
+    mode.add(new Option('專用伺服器', 'dedicated'));
+    if (row.productId !== 'myvirtualroom') mode.add(new Option('遊戲自行處理連線', 'local'));
+    const world = add('遊戲世界位址', 'worldAddress');
+    world.placeholder = 'world.example.org:7777';
+    mode.onchange = () => { world.parentNode.hidden = world.disabled = mode.value === 'local'; };
+    $('#remote-games').append(fieldset);
+  }
+}
+remoteForm.elements.environment.onchange = remoteTargets;
+$('#remote-release').onclick = () => run(async () => {
+  const policy = state.delivery.find(item => item.environment === remoteForm.elements.environment.value);
+  if (!policy?.revision || remoteForm.dataset.revision !== policy.revision) remoteTargets();
+  $('#remote-dialog').showModal();
+});
+remoteForm.onsubmit = event => {
+  event.preventDefault();
+  const mode = event.submitter?.value || 'check';
+  run(async () => {
+    const { environment, accountServer, objectOrigin, launcherSource } = remoteForm.elements;
+    const games = all('#remote-games fieldset').map(fieldset => {
+      const game = { productId: fieldset.dataset.product, build: Number(fieldset.dataset.build) };
+      for (const input of fieldset.elements) {
+        if (!input.disabled) game[input.name] = input.value.trim();
+      }
+      return game;
+    });
+    const profile = { environment: environment.value, channel: environment.value === 'staging' ? 'beta' : 'stable',
+      accountServer: accountServer.value.trim(), objectOrigin: objectOrigin.value.trim(),
+      launcherSource: launcherSource.value.trim(), games };
+    await follow(await api('remote', { profile, mode }));
+  });
+};
 $('#zip').onclick = () => run(openZip);
 $('#zip-offline').onchange = $('#zip-online').onchange = $('#zip-source').oninput = updateZipMode;
 $('#zip-form').onsubmit = event => {

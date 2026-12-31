@@ -15,6 +15,11 @@ function onProgress({ done, total }) {
 }
 
 async function run() {
+  if (action === 'remote') {
+    const { remoteRelease } = require('../remote-release.cjs');
+    parentPort.postMessage({ result: await remoteRelease({ ...options, onProgress }) });
+    return;
+  }
   if (action === 'delivery') {
     const { approveDelivery } = require('../delivery.cjs');
     parentPort.postMessage({ result: approveDelivery({ ...options, onProgress }) });

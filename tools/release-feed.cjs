@@ -122,7 +122,8 @@ function appendObjects(entries, source, selected) {
   }
 }
 
-async function planFeed({ source, publicKey, platform, channel, launcherOnly = false, allowEmpty = false, expectedRevision }) {
+async function planFeed({ source, publicKey, platform, channel, launcherOnly = false, requireLauncher = false,
+  allowEmpty = false, expectedRevision }) {
   if (!['windows', 'macos', 'linux'].includes(platform) || typeof channel !== 'string' || !trust.token.test(channel)) {
     throw new Error('Invalid release platform or channel');
   }
@@ -150,6 +151,9 @@ async function planFeed({ source, publicKey, platform, channel, launcherOnly = f
   const selected = payload.games.map(game => ({ ...game, releases: trust.releases(config, game) }))
     .filter(game => game.releases.length);
   const games = selected.filter(game => game.id !== 'launcher').map(game => game.id);
+  if (requireLauncher && !selected.some(game => game.id === 'launcher')) {
+    throw new Error('公開更新目錄沒有符合目標平台和頻道的 launcher 版本。');
+  }
   if (!games.length && allowEmpty !== true) {
     const error = new Error('目前沒有符合 ' + platform + ' / ' + channel +
       ' 的已上架遊戲。請先在發行中心上架相符版本，或明確選擇只打包啟動器。');

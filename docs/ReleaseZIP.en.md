@@ -1,5 +1,7 @@
 # Shipping a VirtualRoomLauncher ZIP
 
+For Windows private delivery, use the [remote release workflow](WindowsRemoteRelease.md). The ordinary ZIP command keeps the current endpoints. Do not distribute the local development package to external players.
+
 **1.2.0** defaults to [private delivery](PrivateDelivery.md). The ZIP contains only the launcher and public settings. Older offline and online packaging modes below apply only when gameDelivery is absent.
 
 **Since 1.1.0** all packages require an account service. Offline packages carry local game files and still check account permissions online. Replace the development loopback address with your deployed HTTPS `accountServer` before distribution. See [Platform setup](Platform.md).

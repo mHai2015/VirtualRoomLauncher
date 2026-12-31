@@ -84,6 +84,7 @@ class Library {
     account.guard(epoch);
     if (!account.session || account.offline || !account.items.get(id)?.rights[operation]) {
       if (!account.error) account.error = "access_denied";
+      if (account.error === "maintenance") throw new Error("maintenance");
       throw new Error("Game authorization required.");
     }
     if (this.privateGames && (!expected || this.releases(id)[0]?.sha256 !== expected.sha256)) {
@@ -399,7 +400,7 @@ class Library {
     if (hash.digest("hex") !== target.sha256) throw new Error("Game file changed. Repair the installation.");
     await this.authorize(id, "play", epoch, release);
     const args = [];
-    if (id === "myvirtualroom") {
+    if (id === "myvirtualroom" || Object.hasOwn(this.config.ssoGames ?? {}, id)) {
       const user = this.account ? path.join(this.account.profile, "userdata", id) : this.file(id, "userdata");
       fs.mkdirSync(user, { recursive: true });
       args.push("-UserDir=" + user);

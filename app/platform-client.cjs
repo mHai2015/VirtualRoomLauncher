@@ -73,20 +73,24 @@ class PlatformClient {
     let response;
     try {
       response = await fetch(this.origin + route, { ...options, signal, redirect: "error", cache: "no-store" });
-      if (response.ok) {
+      if (response.ok || response.status === 503) {
         if (response.status === 204) return {};
         const chunks = [];
         let length = 0;
         // The signed catalog alone may be 4 MiB, in addition to account rights.
-        const limit = (route.startsWith("/v1/launcher/library?") ? 8 : 2) * 1024 ** 2;
+        const limit = response.status === 503 ? 4096 :
+          (route.startsWith("/v1/launcher/library?") ? 8 : 2) * 1024 ** 2;
         for await (const bytes of response.body) {
           length += bytes.length;
           if (length > limit) throw new Error();
           chunks.push(bytes);
         }
-        return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (response.ok) return data;
+        if (data?.error === "maintenance") throw authError("maintenance", 503);
       }
-    } catch {
+    } catch (error) {
+      if (error?.status === 503) throw error;
       throw authError("service_offline");
     }
     await response.body?.cancel().catch(() => {});
@@ -159,10 +163,10 @@ class PlatformClient {
         this.forget();
         this.error = "session_expired";
       } else {
-        this.error = ["rate_limited", "service_offline", "login_timeout", "storage_unavailable"].includes(error.message)
+        this.error = ["maintenance", "rate_limited", "service_offline", "login_timeout", "storage_unavailable"].includes(error.message)
           ? error.message : "login_failed";
       }
-      this.offline = this.error === "service_offline";
+      this.offline = ["service_offline", "maintenance"].includes(this.error);
     }).finally(() => {
       if (epoch === this.epoch) this.pending = null;
     });
@@ -270,12 +274,12 @@ class PlatformClient {
         this.items = items;
         this.claimable = claimable;
         this.offline = false;
-        if (["service_offline", "rate_limited", "access_denied", "delivery_configuration", "delivery_invalid"]
+        if (["maintenance", "service_offline", "rate_limited", "access_denied", "delivery_configuration", "delivery_invalid"]
           .includes(this.error)) this.error = "";
       }).catch(error => {
         if (epoch === this.epoch) {
           this.offline = true;
-          this.error = ["rate_limited", "delivery_configuration", "delivery_invalid"].includes(error.message)
+          this.error = ["maintenance", "rate_limited", "delivery_configuration", "delivery_invalid"].includes(error.message)
             ? error.message : "service_offline";
         }
       }).finally(() => { if (epoch === this.epoch) this.syncing = null; });
@@ -295,7 +299,8 @@ class PlatformClient {
       if (this.syncing) await this.syncing;
       if (epoch === this.epoch) await this.sync();
     } catch (error) {
-      if (epoch === this.epoch) this.error = error.message === "service_offline" ? "service_offline" : "claim_failed";
+      if (epoch === this.epoch) this.error = ["service_offline", "maintenance"].includes(error.message)
+        ? error.message : "claim_failed";
     }
   }
 }

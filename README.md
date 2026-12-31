@@ -1,5 +1,7 @@
 # VirtualRoomLauncher
 
+**Windows 遠端發行 / Windows remote release**　使用「發行中心 → 遠端發行」或 [P0 操作指南](docs/WindowsRemoteRelease.md) 核對私有下載、逐款 SSO、遊戲入口與發行者簽章。保留根目錄 `launcher.json` 的開發設定。The offline check never publishes or signs a release.
+
 ## macOS 本機帳戶測試
 
 1. 使用專案鎖定的 macOS Electron 45.7.0。若尚未安裝，請看[開發及封裝](#開發及封裝)。已安裝時不需要重新下載。

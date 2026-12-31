@@ -94,6 +94,7 @@
     retry: ["Try again", "重試"], syncFailed: ["Couldn't sync your library", "無法同步你的遊戲庫"],
     locked: ["Unavailable", "暫時無法使用"],
     service_offline: ["Can't reach the account service. Check your connection and try again.", "無法連線至帳戶服務。請檢查網路連線後重試。"],
+    maintenance: ["Service maintenance is in progress. Try again later.", "服務維護中，請稍後再試。"],
     session_expired: ["Your session has expired. Please sign in again.", "登入狀態已過期，請重新登入。"],
     login_failed: ["Couldn't sign in. Please try again.", "登入失敗，請再試一次。"],
     login_timeout: ["Sign-in timed out. Please try again.", "登入逾時，請重新登入。"],
@@ -124,6 +125,7 @@
   let zh = false;
   try { zh = localStorage.getItem("vr-language") === "zh-Hant"; } catch { /* in-memory preference */ }
   const t = key => words[key]?.[zh ? 1 : 0] || "";
+  const offlineReason = () => state.platformAccount?.error === "maintenance" ? "maintenance" : "service_offline";
   const platformName = { windows: "Windows", macos: "macOS", linux: "Linux" };
   const shots = ["valley", "village", "island"];
   const tasks = { install: "installing", update: "updating", repair: "repairing", launcher: "updating", uninstall: "uninstalling" };
@@ -339,7 +341,7 @@
       text("#empty-title", t(empty ? retry ? "syncFailed" : "emptyLibrary" :
         query ? "empty" : onlyInstalled ? "none" : state.checking ? "loading" : "noCatalog"));
       $("#empty-detail").hidden = !empty;
-      text("#empty-detail", t(retry ? "service_offline" : offer ? "emptyOffer" : "emptyHelp"));
+      text("#empty-detail", t(retry ? offlineReason() : offer ? "emptyOffer" : "emptyHelp"));
       $("#browse-free").hidden = !offer;
       $("#browse-free").disabled = $("#claim-open").disabled;
       $("#reset").hidden = !retry && !query && !onlyInstalled;
@@ -378,7 +380,7 @@
     $("#manage").hidden = !game.installed;
     $("#manage").disabled = locked;
     const base = game.baseVersion;
-    const reason = state.platformAccount?.offline ? "service_offline" : game.reason;
+    const reason = state.platformAccount?.offline ? offlineReason() : game.reason;
     $("#rights-note").hidden = !state.platformAccount || (!disabled && !reason);
     text("#rights-note", explain(reason, "access_denied"));
     $("#install-note").hidden = disabled || game.installed || !game.available || !base || base === game.latest;

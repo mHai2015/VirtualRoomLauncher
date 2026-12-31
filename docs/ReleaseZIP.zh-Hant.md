@@ -1,5 +1,7 @@
 # VirtualRoomLauncher 玩家 ZIP 發行指南
 
+**Windows 遠端私有下載**　使用[遠端發行](WindowsRemoteRelease.md)。一般「發行 ZIP」沿用目前設定，請勿將本機開發包提供給外部玩家。
+
 **1.2.0 起**　預設為[私有下載](PrivateDelivery.md)，ZIP 只包含啟動器及公開連線設定。下列舊版離線和公開來源模式僅限未配置 gameDelivery 時使用。
 
 **1.1.0 起**　所有安裝包都需要可連線的帳戶服務。「離線」只指遊戲檔案隨包提供。預設回環網址限開發者在本機測試，交付給其他玩家前須設定已部署的 HTTPS `accountServer`。詳見[平台設定](Platform.md)。

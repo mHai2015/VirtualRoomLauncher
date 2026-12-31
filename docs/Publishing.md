@@ -1,6 +1,6 @@
 # 發行遊戲與啟動器更新
 
-**交付給玩家**　發佈遊戲後，使用 [BuildRelease.cmd](../BuildRelease.cmd) 或 `npm run release` 產生可完整解壓使用的 ZIP。遠端發行請先同步已簽署的來源，再用 `node tools/release.cjs --source "https://cdn.example.org/games/"`，將示例網址換成實際站點。詳見[繁中交付指南](ReleaseZIP.zh-Hant.md)或 [English guide](ReleaseZIP.en.md)。
+**交付給玩家**　預設私有下載模式透過[遠端發行](WindowsRemoteRelease.md)核對 Windows 遊戲入口及服務映射，建立隔離的測試或正式 ZIP。一般 [BuildRelease.cmd](../BuildRelease.cmd) 和 `npm run release` 沿用根目錄設定，預設只供本機測試。舊版 `--source` 僅在未配置 `gameDelivery` 時適用。詳見[繁中交付指南](ReleaseZIP.zh-Hant.md)或 [English guide](ReleaseZIP.en.md)。
 
 日常操作可直接使用[發行中心圖解](ReleaseAdmin.zh-Hant.md)或 [English guide](ReleaseAdmin.en.md)。Windows 雙擊根目錄的 `LauncherAdmin.cmd`。其他桌面平台可用 `node tools/admin.cjs`。現有 MyVirtualRoom 環境請沿用既有公私鑰與完整 `feed`，略過建立金鑰的步驟。下方為 CLI 操作。
 

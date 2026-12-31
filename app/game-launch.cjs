@@ -60,6 +60,7 @@ async function requestLaunch(account, epoch, item, release) {
         environment: account.policy.environment, build, sha256 })
     });
   } catch (error) {
+    if (error.message === "maintenance") throw new Error("maintenance");
     if (error.status === 409) throw new Error("release_changed");
     if (error.status === 429) throw new Error("rate_limited");
     throw new Error("sso_denied");
@@ -81,9 +82,23 @@ async function startGame({ executable, args, config, account, epoch, id, data, r
   const sso = item?.launchMode === "sso";
   const env = gameEnvironment();
   let envelope;
+  // A remote distribution pins each route independently of the network catalog.
+  // Reject a remapped service, a wrapper or a legacy downgrade before asking for a code.
+  const routes = config.ssoGames;
+  const route = routes && Object.hasOwn(routes, id) && routes[id];
+  if (routes !== undefined && (!route || !sso || route.serviceGameId !== item.serviceGameId ||
+      route.entry !== data.entry || config.platform !== "windows")) throw new Error("sso_entry");
   if (sso) {
     requireSsoEntry(id, config.platform, data.entry);
-    if (id === "myvirtualroom") {
+    if (route) {
+      if (route.mode === "dedicated") {
+        const address = worldAddress(route.worldAddress, false);
+        // A positional UE travel URL connects during startup. The remote MyVirtualRoom
+        // client must first exchange its grant and prepare encrypted ClientTravel.
+        if (id === "myvirtualroom") args.push("-VRSWorld=" + address);
+        else args.unshift(address);
+      } else if (route.mode !== "local") throw new Error("world_invalid");
+    } else if (id === "myvirtualroom") {
       const development = account.policy.environment === "development";
       args.unshift(worldAddress(config.worldAddress, development));
       if (development && /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(account.origin)) {

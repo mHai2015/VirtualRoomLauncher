@@ -81,6 +81,17 @@ function verifyLocalGame(root, game, onProgress) {
   }
 }
 
+// Used only for small, loose configuration files in an authenticated manifest.
+function readConfigFile(root, file) {
+  check(file.size <= 8 * 1024 * 1024, 'Configuration file exceeds the remote inspection limit');
+  const parts = file.chunks.map((name, i) => readObject(root, {
+    dir: 'chunks', name, sha256: name, size: Math.min(BLOCK, file.size - i * BLOCK)
+  }));
+  const bytes = Buffer.concat(parts);
+  check(bytes.length === file.size && digest(bytes) === file.sha256, 'Configuration digest mismatch');
+  return bytes.toString(bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf16le' : 'utf8');
+}
+
 // Publish a complete, flushed file or leave the existing destination intact.
 // A restore can retry after interruption and reuse already verified objects.
 function writeNew(file, data) {
@@ -195,4 +206,4 @@ function restore({ out, publicKey }, game, folder, onProgress) {
   return { directory: folder, bytes, removedBytes: 0, cleanupFailures: 0 };
 }
 
-module.exports = { archive, restore, checkMarker, verifyLocalGame, objectsFor };
+module.exports = { archive, restore, checkMarker, verifyLocalGame, objectsFor, readConfigFile };

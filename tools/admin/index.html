@@ -37,6 +37,7 @@
       <div><strong>發行管理</strong><span class="channel" id="channel"></span></div>
       <div>
         <button id="refresh"><i data-icon="refresh"></i>重新整理</button>
+        <button id="remote-release" disabled>遠端發行</button>
         <button id="zip" disabled><i data-icon="parcel"></i>發行 ZIP</button>
         <button class="primary" id="add" disabled><i data-icon="plus"></i>新增遊戲</button>
       </div>
@@ -163,6 +164,28 @@
         <p class="error" role="alert" hidden></p>
       </div>
       <div class="actions"><button class="close" type="button" id="back">取消</button><button id="commit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="remote-dialog" aria-labelledby="remote-title">
+    <form id="remote-form" autocomplete="off">
+      <header><h2 id="remote-title">Windows x64 · 遠端發行</h2><button type="button" class="close" aria-label="關閉"><i data-icon="x"></i></button></header>
+      <div class="form-content">
+        <label>環境與頻道<select name="environment">
+          <option value="staging">預備 · staging / beta</option>
+          <option value="production">正式 · production / stable</option>
+        </select></label>
+        <div class="hint" id="remote-hint"></div>
+        <label>帳戶服務<input type="url" required name="accountServer" placeholder="https://accounts.example.org"></label>
+        <label>私有下載來源<input type="url" required name="objectOrigin" placeholder="https://objects.example.org"></label>
+        <label>公開啟動器更新目錄<input type="url" required name="launcherSource" placeholder="https://updates.example.org/launcher/"></label>
+        <div id="remote-games"></div>
+        <small>請逐款比對服務端的 products.json。僅「產生 ZIP」會連線檢查公開更新目錄，所有輸出均留在本機。</small>
+        <p class="error" role="alert" hidden></p>
+      </div>
+      <div class="actions">
+        <button value="check">離線預檢</button><button value="export">匯出設定</button>
+        <button value="zip" class="primary">產生 ZIP</button>
+      </div>
     </form>
   </dialog>
   <dialog id="zip-dialog" aria-labelledby="zip-title">

@@ -1,5 +1,7 @@
 # VirtualRoomLauncher 1.2.0 · 私有下載 / Private game delivery
 
+Windows 遠端玩家包請使用 [Windows 遠端發行](WindowsRemoteRelease.md)，將啟動器公開更新目錄和遊戲私有下載分開。
+
 **1.3.0**　另需配置遊戲專服位址及登入模式，詳見 [單點登入 / SSO](SingleSignOn.md)。下列操作說明適用於 P1 交付流程。
 
 ## 開發測試

@@ -1,5 +1,7 @@
 # 私有下載發行管理 / Private delivery administration
 
+**遠端交付**　請在隔離的政策與鏡像完成核准，再到「遠端發行」選擇 staging / beta 或 production / stable。離線預檢、匯出設定和產生候選 ZIP 都不會改寫政策。[Windows 遠端發行](WindowsRemoteRelease.md)
+
 **1.3.0**　核准時可選擇「單點登入」或「遊戲內登入」。正式環境必須使用單點登入。請參閱 [P2 發行設定 / SSO integration](SingleSignOn.md)。
 
 VirtualRoomLauncher 1.2 · P1 · VirtualRoomServices

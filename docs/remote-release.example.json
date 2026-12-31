@@ -1,0 +1,24 @@
+{
+  "environment": "staging",
+  "channel": "beta",
+  "accountServer": "https://accounts-stage.example.org",
+  "objectOrigin": "https://objects-stage.example.org",
+  "launcherSource": "https://updates.example.org/staging/",
+  "games": [
+    {
+      "productId": "myvirtualroom",
+      "serviceGameId": "MyVirtualRoom",
+      "build": 12345,
+      "entry": "MyVirtualRoom/Binaries/Win64/MyVirtualRoom.exe",
+      "mode": "dedicated",
+      "worldAddress": "world-stage.example.org:7777"
+    },
+    {
+      "productId": "magictower3d",
+      "serviceGameId": "MagicTower3D",
+      "build": 23456,
+      "entry": "MagicTower3D/Binaries/Win64/MagicTower3D.exe",
+      "mode": "local"
+    }
+  ]
+}
