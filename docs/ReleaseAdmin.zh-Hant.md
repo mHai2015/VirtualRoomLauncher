@@ -1,5 +1,7 @@
 # Virtual Room 發行中心操作指南
 
+發行中心顯示[本機政策](../publishing/README.md)。若服務使用同一份政策，重載時可能直接生效。準備遠端候選時請以 `--delivery-root` 指定隔離目錄，部署後核對服務實際版本。
+
 [English](ReleaseAdmin.en.md) · [CLI 參數與部署](Publishing.md) · [玩家手冊](Guide.zh-Hant.md)
 
 **給已經有 MyVirtualRoom 的發行人員**　沿用目前的 `feed`、公鑰和簽署私鑰。每款新遊戲使用自己的 ID，所有遊戲共用一份已簽署的目錄。加入第二款遊戲不需要重新編譯啟動器。
@@ -10,7 +12,7 @@
 
 ## 1　開啟後台，核對發行目錄
 
-1. 在發行機安裝 Node.js 22.12 以上。Windows 雙擊根目錄的 [LauncherAdmin.cmd](../LauncherAdmin.cmd)。三個桌面平台也可以在 `VirtualRoomLauncher` 根目錄執行 `node tools/admin.cjs` 或 `npm run admin`。後台無需安裝 Electron。
+1. 在發行機安裝 Node.js 22.12 以上。Windows 雙擊 [Start/Windows/LauncherAdmin.cmd](../Start/Windows/LauncherAdmin.cmd)。三個桌面平台也可以在 `VirtualRoomLauncher` 根目錄執行 `node tools/admin.cjs` 或 `npm run admin`。後台無需安裝 Electron。
 2. 保留終端機。若瀏覽器未自動開啟，請在同一台機器開啟終端機列出的完整網址。網址包含本次操作憑證，請勿分享。後台只監聽 `127.0.0.1`。
 3. 檢查頁尾的**本機發行目錄**。目前 Windows 開發包使用專案的 `feed` 和 `development` 頻道。選「全部」可核對 `myvirtualroom` 的兩筆 Windows 版本，包括已下架或封存的記錄。若預期有遊戲卻顯示空白，先確認來源，還原原有的 `catalog.json`、`manifests/` 及 `chunks/`。Git 不包含發行目錄。
 4. 預設為唯讀。點左下角**選擇發行私鑰**，透過系統對話框選擇與 `publisher.pem` 匹配的 Ed25519 私鑰。本機開發環境的選擇器會優先開啟同層 MyVirtualRoom 的 `Saved/LauncherPrivate/`。私鑰只供發行機使用，請另作受保護備份，勿放入遊戲、公開目錄或版本庫。不要重建金鑰覆蓋現有發行身分。
@@ -96,7 +98,7 @@ node tools/admin.cjs --key "../release-keys/signing.pem" --no-open
 
 ## 6　讓其他玩家收到變更
 
-在右上角按**發行 ZIP**，核對平台、頻道與可安裝的遊戲，選「離線安裝包」或「連線安裝包」後按「產生 ZIP」。唯讀模式即可使用。使用預設來源時，Windows 也可以雙擊 [BuildRelease.cmd](../BuildRelease.cmd)。詳見[玩家 ZIP 打包與交付圖解](ReleaseZIP.zh-Hant.md)。
+在右上角按**發行 ZIP**，核對平台、頻道與可安裝的遊戲，選「離線安裝包」或「連線安裝包」後按「產生 ZIP」。唯讀模式即可使用。使用預設來源時，Windows 也可以雙擊 [Start/Windows/BuildRelease.cmd](../Start/Windows/BuildRelease.cmd)。詳見[玩家 ZIP 打包與交付圖解](ReleaseZIP.zh-Hant.md)。
 
 - **使用同一份本機來源**　玩家啟動器重新整理即可。複製出去的獨立快照不會跟著本機改動。
 - **使用 HTTPS 來源**　先將既有完整發行資料同步到受控的本機目錄，以 `node tools/admin.cjs --out "../release-stage/feed"` 開啟。完成操作後，先同步 `chunks/` 和 `manifests/` 並確認可讀，最後切換 `catalog.json` 並讓快取重新驗證。即使只下架，也要部署新目錄。保留舊物件供既有工作和復架使用。

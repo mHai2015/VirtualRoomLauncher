@@ -1,5 +1,6 @@
 "use strict";
 
+const { BLOCK, MAX_CATALOG, MAX_MANIFEST } = require("./contracts/release-v1.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
@@ -25,7 +26,7 @@ class Feed {
       throw new Error("Invalid feed object.");
     }
     signal?.throwIfAborted();
-    const limit = key.startsWith("manifests/") ? 64 * 1024 ** 2 : 4 * 1024 ** 2;
+    const limit = key === "catalog.json" ? MAX_CATALOG : key.startsWith("manifests/") ? MAX_MANIFEST : BLOCK;
     if (this.local) {
       const file = path.join(this.local, key);
       if ((await fs.stat(file)).size > limit) throw new Error("Oversized local release object.");

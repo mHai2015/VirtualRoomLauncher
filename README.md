@@ -1,20 +1,32 @@
 # VirtualRoomLauncher
 
+**P1 管理工具 / Operator desktop**　[VirtualRoomAdmin](../VirtualRoomAdmin/README.md) 整合現有發行中心與玩家維運工具，玩家端不需安裝。操作員請先核對[發行鏡像與政策目錄](../VirtualRoomAdmin/Docs/Operations.md)。
+
+**模組與入口 / Components**　[玩家端、發行工具與共用契約](publishing/README.md) · [發行中心操作](docs/DeliveryAdmin.md)。原有快捷命令、設定及發行資料路徑維持不變。
+
 **Windows 遠端發行 / Windows remote release**　使用「發行中心 → 遠端發行」或 [P0 操作指南](docs/WindowsRemoteRelease.md) 核對私有下載、逐款 SSO、遊戲入口與發行者簽章。保留根目錄 `launcher.json` 的開發設定。The offline check never publishes or signs a release.
 
-## macOS 本機帳戶測試
+## 本機開發 / Local development
 
-1. 使用專案鎖定的 macOS Electron 45.7.0。若尚未安裝，請看[開發及封裝](#開發及封裝)。已安裝時不需要重新下載。
-2. 先執行同層 `VirtualRoomServices/Start/macOS/Start-TestServices.command`，再雙擊 [Start-TestLauncher.command](Start-TestLauncher.command)。也可從原始碼目錄執行 `npm start -- --test-accounts`。
-3. 確認視窗標題有 **TEST**，用瀏覽器建立測試帳戶、登入，再從「免費遊戲」將 MyVirtualRoom 加入遊戲庫。服務限定 `127.0.0.1:18765`。關閉測試服務會刪除臨時帳戶與授權，請勿使用正式密碼。
+日常測試與遊戲共用 VirtualRoomServices 的 `http://127.0.0.1:8765`。專案首次啟動前，請依[開發及封裝](#開發及封裝)安裝鎖定的 Electron。服務與啟動器各有自己的 `Start` 目錄。
 
-這個模式只在原始碼版開放，使用獨立的 `.local/test-profile/`，不保存登入憑證，也不讀取發行目錄或下載更新。未配發簽署遊戲時，遊戲顯示為暫時無法安裝。正式桌面版仍使用 `launcher.json`、簽章及私有下載授權。
+| 平台 | 先在 VirtualRoomServices 啟動 | 在 VirtualRoomLauncher 開啟 | 在 VirtualRoomServices 停止 |
+| --- | --- | --- | --- |
+| Windows | `Start/Windows/Start-Services.cmd` | [Start-Launcher.cmd](Start/Windows/Start-Launcher.cmd) | `Start/Windows/Stop-Services.cmd` |
+| macOS | `Start/macOS/Start-Services.command` | [Start-Launcher.command](Start/macOS/Start-Launcher.command) | `Start/macOS/Stop-Services.command` |
+| Linux | `Start/Linux/Start-Services.sh` | [Start-Launcher.sh](Start/Linux/Start-Launcher.sh) | `Start/Linux/Stop-Services.sh` |
+
+1. 先開服務並保留終端機，再用表內的啟動器捷徑或從啟動器根目錄執行 `npm start`。捷徑沿用 `launcher.json`、現有登入設定和遊戲庫，不強制更改服務位址。
+2. 透過系統瀏覽器登入或建立本機帳戶。在「免費遊戲」領取符合平台和頻道的遊戲，或由帳戶後台授權。安裝仍需要已核准的簽署版本。
+3. 結束時退出遊戲與啟動器，再停止服務。重新啟動會保留帳戶、遊戲授權與存檔。若要清除本機所有遊戲的測試資料，請依 VirtualRoomServices 的 `Clear-TestData` 說明操作。
+
+For source builds, start VirtualRoomServices first, then use the corresponding launcher shortcut above or run `npm start`. The default service uses port 8765 and preserves your accounts and progress when stopped. These shortcuts leave packaged builds and remote release settings unchanged.
 
 跨專案測試請執行 `node --test test/platform-integration.cjs`。若系統 Python 版本較舊，可將環境變數 `VRL_PYTHON` 設成可用的 Python 3.11 以上版本完整路徑。測試根據目前作業系統和架構建立小型臨時發行檔，用獨立子程序驗證單次碼，不啟動 UE。
 
 ### macOS 發行中心
 
-雙擊 [LauncherAdmin.command](LauncherAdmin.command) 會在瀏覽器開啟本機發行中心。它可使用 Node.js 22.12 以上版本，或重用本專案的 Electron。發行中心網址僅供本機使用。完成後按 Ctrl+C 關閉服務。
+雙擊 [LauncherAdmin.command](Start/macOS/LauncherAdmin.command) 會在瀏覽器開啟本機發行中心。它可使用 Node.js 22.12 以上版本，或重用本專案的 Electron。發行中心網址僅供本機使用。完成後按 Ctrl+C 關閉服務。
 
 從 Git 取得的工作區沒有私人發行目錄，遊戲清單會是空的。查看狀態不需要私鑰。正式發行前請依 [發行手冊](docs/Publishing.md) 準備配對的目錄和簽署環境，請勿用臨時試玩副本發布遊戲。
 
@@ -54,9 +66,9 @@ VirtualRoomLauncher is a desktop launcher for Windows, macOS and Linux. Players 
 
 ## 文件 / Documentation
 
-**一鍵產生玩家 ZIP**　Windows 雙擊 [BuildRelease.cmd](BuildRelease.cmd)，或在「發行中心 → 發行 ZIP」選擇離線或連線安裝包。其他平台可執行 `npm run release`。輸出位於 `dist/releases/`。玩家須完整解壓縮。詳見[交付圖解](docs/ReleaseZIP.zh-Hant.md)與 [English release guide](docs/ReleaseZIP.en.md)。
+**一鍵產生玩家 ZIP**　Windows 雙擊 [BuildRelease.cmd](Start/Windows/BuildRelease.cmd)，或在「發行中心 → 發行 ZIP」選擇離線或連線安裝包。其他平台可執行 `npm run release`。輸出位於 `dist/releases/`。玩家須完整解壓縮。詳見[交付圖解](docs/ReleaseZIP.zh-Hant.md)與 [English release guide](docs/ReleaseZIP.en.md)。
 
-**發行人員**　在 Windows 雙擊 [LauncherAdmin.cmd](LauncherAdmin.cmd)，或在專案根目錄執行 `node tools/admin.cjs`。透過本機發行中心可新增遊戲、發佈新版本、下架、遷移存檔、還原及重新上架。請先看[繁中操作圖解](docs/ReleaseAdmin.zh-Hant.md)或 [English publishing guide](docs/ReleaseAdmin.en.md)。後台需要 Node.js 22.12 以上，與玩家端分開執行。
+**發行人員**　在 Windows 雙擊 [LauncherAdmin.cmd](Start/Windows/LauncherAdmin.cmd)，或在專案根目錄執行 `node tools/admin.cjs`。透過本機發行中心可新增遊戲、發佈新版本、下架、遷移存檔、還原及重新上架。請先看[繁中操作圖解](docs/ReleaseAdmin.zh-Hant.md)或 [English publishing guide](docs/ReleaseAdmin.en.md)。後台需要 Node.js 22.12 以上，與玩家端分開執行。
 
 **封存已下架遊戲**　在「已下架」選取遊戲，按「遷移存檔」，指定與 `feed` 分開的上層目錄，輸入完整遊戲 ID 確認。妥善保管專屬子資料夾及最新簽署目錄。還原時從「已封存」選擇直接含 `archive.json` 的資料夾，還原後再決定是否重新上架。玩家個人存檔不會搬移。
 

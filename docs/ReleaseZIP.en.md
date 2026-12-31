@@ -8,7 +8,7 @@ For Windows private delivery, use the [remote release workflow](WindowsRemoteRel
 
 [繁體中文](ReleaseZIP.zh-Hant.md) · [Manage games](ReleaseAdmin.en.md) · [Publishing CLI](Publishing.md)
 
-On a prepared Windows publishing machine, double-click [BuildRelease.cmd](../BuildRelease.cmd). Wait for a success message. Send players the matching ZIP and `.zip.sha256` file from `dist/releases/`. Each build uses a unique name. The tool does not upload anything.
+On a prepared Windows publishing machine, double-click [Start/Windows/BuildRelease.cmd](../Start/Windows/BuildRelease.cmd). Wait for a success message. Send players the matching ZIP and `.zip.sha256` file from `dist/releases/`. Each build uses a unique name. The tool does not upload anything.
 
 ## Choose the delivery model
 
@@ -23,7 +23,7 @@ The current development configuration uses local `feed` and the `development` ch
 
 ## Check eligibility and build
 
-1. Open [LauncherAdmin.cmd](../LauncherAdmin.cmd). Verify the platform, channel and listing state. If you intend to offer a delisted game again, restore it first if archived, then explicitly relist it. Follow the [release console guide](ReleaseAdmin.en.md) to add another game.
+1. Open [Start/Windows/LauncherAdmin.cmd](../Start/Windows/LauncherAdmin.cmd). Verify the platform, channel and listing state. If you intend to offer a delisted game again, restore it first if archived, then explicitly relist it. Follow the [release console guide](ReleaseAdmin.en.md) to add another game.
 2. Every normal build requires at least one listed game matching the host platform and configured channel. An empty catalog or a launcher update alone does not qualify. Packaging needs no signing key and cannot change listing status.
 3. Open **發行 ZIP** (Release ZIP). Check the OS, architecture, version, build and channel. Select the mode and click **產生 ZIP** (Build ZIP). Leave the source untouched until the result shows the path, size and SHA-256.
 

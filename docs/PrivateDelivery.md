@@ -46,7 +46,7 @@ node tools/bundle.cjs --payload
 node tools/publish.cjs publish --source dist/payload --out dist/launcher-feed --key <private-key-path> --id launcher --title VirtualRoomLauncher --platform windows --channel stable --build 3 --version 1.2.0 --entry app/main.cjs
 ```
 
-雙擊 `BuildRelease.cmd` 或使用發行中心。私有下載 ZIP 只附啟動器、發行公鑰和公開連線設定，不附遊戲。發行前應在各平台測試 HTTPS、程式簽章、更新及玩家端解壓。含本機網址的 ZIP 只能在同時運行服務的開發電腦測試。舊版本的離線 ZIP 不會自動升級為受控下載，請改用完整新版本。遊戲內仍需登入，P2 再整合跨程式登入。
+雙擊 `Start/Windows/BuildRelease.cmd` 或使用發行中心。私有下載 ZIP 只附啟動器、發行公鑰和公開連線設定，不附遊戲。發行前應在各平台測試 HTTPS、程式簽章、更新及玩家端解壓。含本機網址的 ZIP 只能在同時運行服務的開發電腦測試。舊版本的離線 ZIP 不會自動升級為受控下載，請改用完整新版本。遊戲內仍需登入，P2 再整合跨程式登入。
 
 ## English
 

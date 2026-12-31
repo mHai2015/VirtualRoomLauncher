@@ -1,34 +1,9 @@
 "use strict";
 
 const childProcess = require("node:child_process");
-const net = require("node:net");
+const { worldAddress } = require("./contracts/endpoints.cjs");
+const { requireSsoEntry } = require("./contracts/release-v1.cjs");
 const path = require("node:path");
-
-// Only host:port is allowed here. UE treats a '?' suffix as travel options and
-// interprets arguments starting with '-' as command-line switches.
-function worldAddress(value, development) {
-  if (value === undefined && development) return "127.0.0.1:7777";
-  const match = typeof value === "string" && /^([a-zA-Z0-9.-]{1,253}):([1-9][0-9]{0,4})$/.exec(value);
-  if (!match || Number(match[2]) > 65535) throw new Error("world_invalid");
-  const host = match[1].toLowerCase();
-  const dns = /[a-z]/.test(host) && host.split(".").every(label =>
-    /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
-  if ((!dns && !net.isIPv4(host)) || (!development && (host === "localhost" || host.startsWith("127.")))) {
-    throw new Error("world_invalid");
-  }
-  return value;
-}
-
-// Bootstrap executables and shell wrappers may close stdin before UE reads the code.
-function requireSsoEntry(id, platform, entry) {
-  if (id !== "myvirtualroom") return;
-  const executable = {
-    windows: /^MyVirtualRoom\/Binaries\/Win64\/MyVirtualRoom(?:-Win64-Shipping)?\.exe$/,
-    linux: /^MyVirtualRoom\/Binaries\/Linux\/MyVirtualRoom(?:-Linux-(?:Shipping|Development|Test))?$/,
-    macos: /^(?:MyVirtualRoom\/Binaries\/Mac\/)?MyVirtualRoom\.app\/Contents\/MacOS\/MyVirtualRoom(?:-Mac-(?:Shipping|Development|Test))?$/
-  }[platform];
-  if (!executable?.test(entry)) throw new Error("sso_entry");
-}
 
 // The launcher may have been started from an operator's shell. Preserve display,
 // locale and OS runtime settings, leaving service, SDK and cloud credentials behind.

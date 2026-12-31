@@ -1,0 +1,57 @@
+{
+  "name": "virtualroom.release",
+  "version": 1,
+  "schema": 1,
+  "environments": [
+    "development",
+    "staging",
+    "production"
+  ],
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "architectures": [
+    "x64",
+    "arm64",
+    "ia32",
+    "arm"
+  ],
+  "statuses": [
+    "active",
+    "stopped",
+    "withdrawn"
+  ],
+  "launchModes": [
+    "legacy",
+    "sso"
+  ],
+  "target": [
+    "productId",
+    "os",
+    "arch",
+    "channel"
+  ],
+  "reservedProduct": "launcher",
+  "token": "[a-z0-9][a-z0-9_-]{0,63}",
+  "revision": "[0-9a-f]{32}",
+  "limits": {
+    "chunkBytes": 4194304,
+    "manifestBytes": 67108864,
+    "catalogBytes": 4194304,
+    "policyWriteBytes": 1572864,
+    "policyReadBytes": 2097152
+  },
+  "ssoEntries": {
+    "myvirtualroom": {
+      "windows": "MyVirtualRoom/Binaries/Win64/MyVirtualRoom(?:-Win64-Shipping)?\\.exe",
+      "linux": "MyVirtualRoom/Binaries/Linux/MyVirtualRoom(?:-Linux-(?:Shipping|Development|Test))?",
+      "macos": "(?:MyVirtualRoom/Binaries/Mac/)?MyVirtualRoom\\.app/Contents/MacOS/MyVirtualRoom(?:-Mac-(?:Shipping|Development|Test))?"
+    }
+  },
+  "remoteChannels": {
+    "staging": "beta",
+    "production": "stable"
+  }
+}

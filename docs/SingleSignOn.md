@@ -8,7 +8,7 @@ VirtualRoomLauncher 1.3.0 · P2 · VirtualRoomServices
 
 1. 使用接入 P2 的 VirtualRoomServices 帳戶服務、專用伺服器和 UE 遊戲客戶端。既有的舊遊戲封裝不會自動支援單點登入。請重新封裝客戶端並排除 LocalAccounts、金鑰、帳戶庫及伺服器設定。
 2. 設定 `launcher.json` 的 `worldAddress`。開發預設為 `127.0.0.1:7777`，上線時更換為實際的遊戲主機及連接埠，例如 `world.example.org:7777`。只接受主機名稱或 IPv4 加上 1 至 65535 的埠，不接受 URL、路徑或額外啟動參數。請分開設定帳戶服務的 `accountServer` 和 `gameDelivery`。詳見 [私有下載](PrivateDelivery.md)。
-3. 在 `LauncherAdmin.cmd` 的發行中心以新 Build 發佈乾淨的客戶端。Windows 版 MyVirtualRoom 的啟動檔需選 `MyVirtualRoom/Binaries/Win64/MyVirtualRoom.exe` 或 `MyVirtualRoom/Binaries/Win64/MyVirtualRoom-Win64-Shipping.exe`。根目錄的引導程式可能不保留標準輸入管道。
+3. 在 `Start/Windows/LauncherAdmin.cmd` 的發行中心以新 Build 發佈乾淨的客戶端。Windows 版 MyVirtualRoom 的啟動檔需選 `MyVirtualRoom/Binaries/Win64/MyVirtualRoom.exe` 或 `MyVirtualRoom/Binaries/Win64/MyVirtualRoom-Win64-Shipping.exe`。根目錄的引導程式可能不保留標準輸入管道。
 4. 進入「私有下載」，核對環境、版本、平台與架構，選擇「單點登入」，按「核准版本」並輸入 ID 確認。同步部署相符的遊戲物件及含 `launchMode` 與 `launchRevision` 的政策。正式環境只允許單點登入。
 5. 啟動帳戶服務和配對的遊戲專服。登入新版啟動器、領取或取得權限、安裝新版本後按「開始遊戲」。進入遊戲時應直接開啟該帳戶的角色列表，尚未建立角色可從此進行創角。退出遊戲後才能切換帳戶。
 

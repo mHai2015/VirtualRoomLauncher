@@ -8,7 +8,7 @@
 
 [English](ReleaseZIP.en.md) · [遊戲上架與還原](ReleaseAdmin.zh-Hant.md) · [發行 CLI](Publishing.md)
 
-**已上架遊戲，想直接交給其他玩家**　Windows 雙擊專案根目錄的 [BuildRelease.cmd](../BuildRelease.cmd)。等到命令視窗顯示成功，再從 `dist/releases/` 取出同名的 `.zip` 與 `.zip.sha256`。工具不會上傳，重複操作會建立不同檔名。
+**已上架遊戲，想直接交給其他玩家**　Windows 雙擊 [Start/Windows/BuildRelease.cmd](../Start/Windows/BuildRelease.cmd)。等到命令視窗顯示成功，再從 `dist/releases/` 取出同名的 `.zip` 與 `.zip.sha256`。工具不會上傳，重複操作會建立不同檔名。
 
 ## 1　選擇交付方式
 
@@ -23,7 +23,7 @@
 
 ## 2　先確認遊戲已上架
 
-1. 雙擊 [LauncherAdmin.cmd](../LauncherAdmin.cmd)。檢查遊戲狀態、平台、頻道與版本。
+1. 雙擊 [Start/Windows/LauncherAdmin.cmd](../Start/Windows/LauncherAdmin.cmd)。檢查遊戲狀態、平台、頻道與版本。
 2. 如遊戲已下架，確認需要重新供應後，在「已下架」選取該遊戲並按「重新上架」。已封存的遊戲需先還原。新遊戲則依[發行中心指南](ReleaseAdmin.zh-Hant.md)上架。這些寫入操作需要發行私鑰。
 3. 每份正式 ZIP 至少需要一款上架且符合本機平台及設定頻道的遊戲。只有啟動器更新、只有已下架遊戲或平台不符時，工具會停止。打包本身無需私鑰，亦不會改變上下架狀態。
 

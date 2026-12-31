@@ -96,6 +96,9 @@ run('an extracted offline release installs after the publisher directory moves',
   const config = JSON.parse(fs.readFileSync(path.join(base, 'launcher.json')));
   assert.equal(config.ignored, undefined);
   assert.equal(config.accountServer, 'https://accounts.example.org');
+  assert.equal(typeof require(path.join(base, 'app/main.cjs')).start, 'function');
+  assert.equal(fs.existsSync(path.join(base, 'publishing')), false);
+  assert.equal(fs.existsSync(path.join(base, 'tools')), false);
   assert.ok(fs.existsSync(path.join(base, 'app/platform-client.cjs')));
   assert.ok(fs.existsSync(path.join(base, 'app/browser-login.cjs')));
   assert.equal(path.resolve(base, config.source), path.join(folder, 'feed'));

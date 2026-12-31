@@ -1,5 +1,7 @@
 # Virtual Room release management
 
+The [publishing module](../publishing/README.md) reports the local policy. Confirm the active build on the service separately. Use `--delivery-root` with an isolated candidate directory when preparing a remote rollout. A service watching the same file may apply changes on reload.
+
 [繁體中文](ReleaseAdmin.zh-Hant.md) · [CLI reference](Publishing.md) · [Player guide](Guide.en.md)
 
 The release console manages games in the independent Virtual Room Launcher. Keep the existing MyVirtualRoom feed and signing identity. Give each new title a unique ID. Adding a second game to the same feed requires no launcher rebuild.
@@ -10,7 +12,7 @@ The console labels are in Traditional Chinese. The examples show a test catalog,
 
 ## Open the console
 
-1. Install Node.js 22.12 or later on the publishing machine. On Windows, double-click [LauncherAdmin.cmd](../LauncherAdmin.cmd). On Windows, macOS or Linux, run `node tools/admin.cjs` or `npm run admin` from the VirtualRoomLauncher root. The console uses Node's built-in modules.
+1. Install Node.js 22.12 or later on the publishing machine. On Windows, double-click [Start/Windows/LauncherAdmin.cmd](../Start/Windows/LauncherAdmin.cmd). On Windows, macOS or Linux, run `node tools/admin.cjs` or `npm run admin` from the VirtualRoomLauncher root. The console uses Node's built-in modules.
 2. Keep the terminal open. If the browser does not open, use the full URL printed in the terminal on the same machine. It contains a session credential. Keep it private. The server listens only on `127.0.0.1`.
 3. Check the destination at the bottom of the page. The current Windows development build reads the project's `feed` and the `development` channel. Use **全部** (All) to check both `myvirtualroom` Windows builds, including delisted and archived entries. If the catalog is unexpectedly empty, check the location and restore `catalog.json`, `manifests/` and `chunks/` before publishing. Git excludes the feed.
 4. The console opens read-only. Click **選擇發行私鑰** (Choose signing key) in the lower left. Select the Ed25519 private key matching `publisher.pem`. The development picker starts in the sibling project's `MyVirtualRoom/Saved/LauncherPrivate/` if available. Keep a protected backup outside the repository, public feed and game packages. Generating a new key will not unlock an existing catalog.
@@ -96,7 +98,7 @@ In **已封存** (Archived), select the title and click **從存檔還原** (Res
 
 ## Distribute changes and close the console
 
-Choose **發行 ZIP** (Release ZIP) at the top right. Check the platform, channel and compatible games. Select offline or online delivery and click **產生 ZIP** (Build ZIP). Read-only access is sufficient. Windows publishers can also double-click [BuildRelease.cmd](../BuildRelease.cmd) for the configured source. See the [illustrated ZIP guide](ReleaseZIP.en.md).
+Choose **發行 ZIP** (Release ZIP) at the top right. Check the platform, channel and compatible games. Select offline or online delivery and click **產生 ZIP** (Build ZIP). Read-only access is sufficient. Windows publishers can also double-click [Start/Windows/BuildRelease.cmd](../Start/Windows/BuildRelease.cmd) for the configured source. See the [illustrated ZIP guide](ReleaseZIP.en.md).
 
 - **Shared local feed** — Refresh the launcher. Copies distributed as independent snapshots do not follow changes to the original folder.
 - **HTTPS deployment** — Synchronize the complete current feed to a controlled staging directory first. Start the console with `node tools/admin.cjs --out "../release-stage/feed"`. Publish locally, upload `chunks/` and `manifests/`, verify access and switch `catalog.json` last. Revalidate the catalog cache. Delisting also requires deploying the new catalog. Retain old objects for restoration and existing transfers.

@@ -203,3 +203,18 @@ test('admin worker pins policy output, requires confirmation and blocks prematur
   assert.equal(fs.existsSync(request.policy), false);
   await assert.rejects(handle('visibility', { ...request, listed: false }), /硬下架/);
 });
+
+test('pre-SSO production policies remain readable and revocable, never reactivated as legacy', t => {
+  const { stage, options, policy } = fixture(t);
+  stage('meadow', 1);
+  approveDelivery(options);
+  const old = JSON.parse(fs.readFileSync(policy));
+  old.environment = 'production';
+  delete old.releases[0].launchMode;
+  fs.writeFileSync(policy, JSON.stringify(old));
+  const production = { ...options, environment: 'production' };
+  assert.equal(readPolicy(production).releases[0].status, 'active');
+  assert.throws(() => approveDelivery(production), /單點登入/);
+  assert.equal(approveDelivery({ ...production, status: 'withdrawn' }).status, 'withdrawn');
+  assert.throws(() => approveDelivery(production), /單點登入/);
+});

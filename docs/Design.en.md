@@ -12,7 +12,8 @@ VirtualRoomLauncher distributes standalone games including MyVirtualRoom. The pu
 
 | Component | Responsibility and handoff |
 | --- | --- |
-| `tools/publish.cjs` | Reads a packaged client and writes chunks, manifests and a signed catalog locally. Deployment is a separate step. |
+| [app/contracts](../app/contracts/) | Pinned release v1 rules and shared endpoint and manifest validation. |
+| [publishing](../publishing/README.md) via `tools/publish.cjs` | Reads a packaged client and writes chunks, manifests and a signed catalog locally. Deployment is a separate step. |
 | `bootstrap.cjs` and `runtime.cjs` | Acquire the single-instance lock, read configuration and the public key, verify updates and select the application to run. |
 | `app/main.cjs` and `app/preload.cjs` | Create an isolated window, check the sender of each IPC call and expose library state to the interface. |
 | `app/library.cjs` | Selects releases, schedules work and tracks installed builds and game processes. Gives eligible launcher updates priority. |
@@ -216,7 +217,7 @@ Examples describe 1.0.0. Production macOS, Linux and store releases still requir
 
 ## Archiving and restoring a delisted game
 
-Run `node tools/admin.cjs` on the publishing machine. The console opens read-only. A write checks the signing identity, catalog revision and game ID. Both the console and CLI use `tools/publish.cjs` for locking and signing and `tools/game-archive.cjs` for transfers.
+Run `node tools/admin.cjs` on the publishing machine. The console opens read-only. A write checks the signing identity, catalog revision and game ID. Both the console and CLI use `publishing/publish.cjs` for locking and signing and `publishing/game-archive.cjs` for transfers.
 
 **Listed** → **Delisted** → **Archived** → **Restored, still delisted**
 

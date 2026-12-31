@@ -126,7 +126,9 @@ td .latest { background: #def4ea; color: #0b7459; }
 #delivery-state[data-status="active"] { background: #e3f4eb; color: #145e48; }
 #delivery-state[data-status="stopped"] { background: #fff1d6; color: #734907; }
 #delivery-state[data-status="withdrawn"], #delivery-state[data-status="error"] { color: var(--danger); background: #fcece8; }
-#delivery-path, #delivery small { color: var(--muted); }
+#delivery-path, #policy-revision, #delivery small { color: var(--muted); }
+.deployment-note { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 14px; }
+.deployment-note strong { color: #734907; background: #fff1d6; padding: 2px 9px; border-radius: 6px; }
 #delivery-targets { display: flex; flex-wrap: wrap; gap: 6px; }
 #delivery-targets:empty { display: none; }
 #delivery-targets button { font-size: 12px; overflow-wrap: anywhere; text-align: left; }

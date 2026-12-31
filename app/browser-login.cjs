@@ -4,17 +4,8 @@
 const http = require("node:http");
 const { randomBytes, createHash } = require("node:crypto");
 
+const { accountOrigin } = require("./contracts/endpoints.cjs");
 const clientId = "virtualroom-launcher";
-
-function accountOrigin(input) {
-  const url = new URL(input);
-  const local = url.protocol === "http:" && ["127.0.0.1", "[::1]", "localhost"].includes(url.hostname);
-  if ((!local && url.protocol !== "https:") || url.username || url.password ||
-      url.search || url.hash || url.pathname !== "/" || ![url.origin, url.origin + "/"].includes(input)) {
-    throw new Error("Expected a canonical HTTPS account origin or local development server.");
-  }
-  return url.origin;
-}
 
 async function browserLogin({ origin, screen, lang, signal, open }) {
   const verifier = randomBytes(32).toString("base64url");

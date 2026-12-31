@@ -1,5 +1,7 @@
 # Windows 遠端發行與 SSO / Remote release and sign-in
 
+核准前核對[共用契約與候選目錄](../publishing/README.md)，本機核准後由服務維運人員執行切版和線上驗收。
+
 適用於自有 Launcher 的 Windows x64 私有下載。這裡的 production 代表自有發行渠道，與 Steam 或 Epic 的商品授權分開。先在 staging 完成遊戲端、服務端和玩家機驗收。
 
 ## 先準備環境
@@ -17,7 +19,7 @@
 
 ## 圖形操作
 
-在啟動器原始碼根目錄啟動本機發行中心。預設 `LauncherAdmin.cmd` 使用已設定的本機來源。若有獨立鏡像和政策，請明確指定兩者。
+在啟動器原始碼根目錄啟動本機發行中心。預設 `Start/Windows/LauncherAdmin.cmd` 使用已設定的本機來源。若有獨立鏡像和政策，請明確指定兩者。
 
 ```powershell
 node tools/admin.cjs --out D:/VRStage/PrivateFeed --delivery-root D:/VRStage/Delivery

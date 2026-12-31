@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
+const { payload: playerFiles, regular } = require("../publishing/player-files.cjs");
 const target = process.argv[2];
 const manifest = require("../package.json");
 const config = require("../launcher.json");
@@ -16,8 +17,11 @@ const copy = (name, dest) => fs.cpSync(path.join(root, name), path.join(dest, na
 
 function payload(dir) {
   fs.mkdirSync(dir, { recursive: true });
-  copy("app", dir);
-  copy("ui", dir);
+  for (const name of playerFiles) {
+    const target = path.join(dir, name);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(regular(root, name), target, fs.constants.COPYFILE_EXCL);
+  }
 }
 
 function shell(dir, standalone) {

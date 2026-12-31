@@ -12,7 +12,8 @@ VirtualRoomLauncher 是支援 MyVirtualRoom 等多款遊戲的獨立桌面啟動
 
 | 元件 | 責任與交接點 |
 | --- | --- |
-| `tools/publish.cjs` | 讀取完成封裝的客戶端，建立內容塊、清單及簽章目錄。輸出本機檔案，上傳由發行流程負責。 |
+| [app/contracts](../app/contracts/) | 固定發行契約 v1 與端點、清單驗證，玩家端與發行端共用。 |
+| [publishing](../publishing/README.md) 及 `tools/publish.cjs` 入口 | 讀取完成封裝的客戶端，建立內容塊、清單及簽章目錄。輸出本機檔案，上傳由發行流程負責。 |
 | `bootstrap.cjs`、`runtime.cjs` | 取得單一實例鎖，載入配置與公鑰，驗證更新，選擇可啟動的應用版本。 |
 | `app/main.cjs`、`app/preload.cjs` | 建立隔離視窗、限制 IPC 呼叫來源，將遊戲庫狀態提供給介面。 |
 | `app/library.cjs` | 選版、安排工作、管理安裝紀錄與遊戲程序。保留啟動器更新的優先順序。 |
@@ -216,7 +217,7 @@ node tools/publish.cjs publish `
 
 ## 下架遊戲的封存與還原
 
-發行中心與玩家端分開執行。`node tools/admin.cjs` 啟動本機後台，預設唯讀。寫入前核對發行私鑰、目錄版本與遊戲 ID。`tools/publish.cjs` 讓後台與 CLI 共用簽署、發行鎖及版本檢查，`tools/game-archive.cjs` 負責搬移與驗證。
+發行中心與玩家端分開執行。`node tools/admin.cjs` 啟動本機後台，預設唯讀。寫入前核對發行私鑰、目錄版本與遊戲 ID。`publishing/publish.cjs` 讓後台與 CLI 共用簽署、發行鎖及版本檢查，`publishing/game-archive.cjs` 負責搬移與驗證。
 
 **已上架** → **已下架** → **已封存** → **還原後仍下架**
 

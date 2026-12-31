@@ -1,8 +1,10 @@
 # 發行遊戲與啟動器更新
 
-**交付給玩家**　預設私有下載模式透過[遠端發行](WindowsRemoteRelease.md)核對 Windows 遊戲入口及服務映射，建立隔離的測試或正式 ZIP。一般 [BuildRelease.cmd](../BuildRelease.cmd) 和 `npm run release` 沿用根目錄設定，預設只供本機測試。舊版 `--source` 僅在未配置 `gameDelivery` 時適用。詳見[繁中交付指南](ReleaseZIP.zh-Hant.md)或 [English guide](ReleaseZIP.en.md)。
+原有 `tools/*.cjs` 保留 CLI 參數。供其他管理工具使用的 API 已集中於 [publishing](../publishing/README.md)。
 
-日常操作可直接使用[發行中心圖解](ReleaseAdmin.zh-Hant.md)或 [English guide](ReleaseAdmin.en.md)。Windows 雙擊根目錄的 `LauncherAdmin.cmd`。其他桌面平台可用 `node tools/admin.cjs`。現有 MyVirtualRoom 環境請沿用既有公私鑰與完整 `feed`，略過建立金鑰的步驟。下方為 CLI 操作。
+**交付給玩家**　預設私有下載模式透過[遠端發行](WindowsRemoteRelease.md)核對 Windows 遊戲入口及服務映射，建立隔離的測試或正式 ZIP。一般 [Start/Windows/BuildRelease.cmd](../Start/Windows/BuildRelease.cmd) 和 `npm run release` 沿用根目錄設定，預設只供本機測試。舊版 `--source` 僅在未配置 `gameDelivery` 時適用。詳見[繁中交付指南](ReleaseZIP.zh-Hant.md)或 [English guide](ReleaseZIP.en.md)。
+
+日常操作可直接使用[發行中心圖解](ReleaseAdmin.zh-Hant.md)或 [English guide](ReleaseAdmin.en.md)。Windows 雙擊 `Start/Windows/LauncherAdmin.cmd`。其他桌面平台可用 `node tools/admin.cjs`。現有 MyVirtualRoom 環境請沿用既有公私鑰與完整 `feed`，略過建立金鑰的步驟。下方為 CLI 操作。
 
 在 VirtualRoomLauncher 專案根目錄執行，使用 Node.js 22.12 以上。CLI 只產生本機靜態檔案，不會自動上傳。範例假設開發用遊戲封裝與啟動器專案在相鄰目錄，使用全新的發行目錄及金鑰。若已有發行金鑰，沿用現有私鑰並略過第一步。
 

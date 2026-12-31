@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")"
+unset CDPATH
+cd "$(dirname "$0")/../.."
 
 # The development Electron distribution already includes Node.
 for node_bin in node /opt/homebrew/bin/node /usr/local/bin/node; do

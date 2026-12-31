@@ -3,7 +3,8 @@
 // A grant is scoped to one operation, one account generation and one immutable
 // release. Never put object URLs in the job, renderer, logs or installation receipt.
 const { setTimeout: wait } = require("node:timers/promises");
-const { accountOrigin } = require("./browser-login.cjs");
+const { accountOrigin } = require("./contracts/endpoints.cjs");
+const { ENVIRONMENTS, LAUNCH_MODES, BLOCK, MAX_MANIFEST } = require("./contracts/release-v1.cjs");
 
 const downloads = "/v1/launcher/downloads";
 const ticket = /^[0-9a-f]{32}$/;
@@ -12,7 +13,7 @@ const fail = (message = "delivery_invalid") => { throw new Error(message); };
 function deliveryConfig(config) {
   const delivery = config.gameDelivery;
   if (delivery === undefined) return null;
-  if (!config.accountServer || !["development", "staging", "production"].includes(delivery?.environment)) {
+  if (!config.accountServer || !ENVIRONMENTS.includes(delivery?.environment)) {
     fail("delivery_configuration");
   }
   const origin = accountOrigin(delivery.objectOrigin);
@@ -40,7 +41,7 @@ function verifyDelivery(client, data, items) {
   const approved = new Map();
   for (const [id, item] of items) {
     if (item.approvedBuild === null && !Object.values(item.rights).some(Boolean)) continue;
-    if (!["sso", "legacy"].includes(item.launchMode) ||
+    if (!LAUNCH_MODES.includes(item.launchMode) ||
         (client.policy.environment === "production" && item.launchMode !== "sso") ||
         (item.launchMode === "sso" && (typeof item.serviceGameId !== "string" ||
           !/^[A-Za-z0-9_-]{1,48}$/.test(item.serviceGameId)))) fail();
@@ -54,7 +55,7 @@ function verifyDelivery(client, data, items) {
 
 function descriptor(item, origin, hash, manifest = false) {
   if (item?.sha256 !== hash || typeof item.url !== "string" || !Number.isSafeInteger(item.size) ||
-      item.size < 1 || item.size > (manifest ? 64 : 4) * 1024 ** 2) fail();
+      item.size < 1 || item.size > (manifest ? MAX_MANIFEST : BLOCK)) fail();
   let url;
   try { url = new URL(item.url); } catch { fail(); }
   const key = manifest ? "manifests/" + hash + ".json" : "chunks/" + hash;

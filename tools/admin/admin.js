@@ -199,7 +199,7 @@ function renderDetail(game) {
   $('#visibility').className = game.listed ? 'danger' : 'primary';
   $('#impact').textContent = archived
     ? '遊戲仍維持下架。請先從下列存檔還原所有版本，再決定是否重新上架。'
-    : game.listed ? '目錄下架會影響所有平台與頻道。請先在各環境硬下架，若只想阻止新領取請用停售。'
+    : game.listed ? '目錄下架會影響所有平台與頻道。請先逐一確認各遠端服務已硬下架。若只想阻止新領取，請用停售。'
       : '所有版本都在本機發行目錄。可遷移到其他目錄保存，或直接重新上架。';
   $('#versions').textContent = game.releases.length;
   const rows = $('#history');
@@ -226,7 +226,7 @@ function renderDetail(game) {
   renderDelivery();
 }
 
-const policyLabels = { active: '已核准', stopped: '已停售', withdrawn: '已硬下架' };
+const policyLabels = { active: '本機已核准', stopped: '本機已停售', withdrawn: '本機已硬下架' };
 const loginLabels = { sso: '單點登入', legacy: '遊戲內登入' };
 const policyHints = {
   active: '允許符合資格的玩家領取和下載。請確認處理器架構與實際封裝一致。若含 LocalAccounts，僅限本機開發測試。',
@@ -256,12 +256,15 @@ function renderDelivery(keepMode = false) {
   const note = $('#delivery-state');
   note.dataset.status = policy.error ? 'error' : approved?.status || '';
   note.textContent = policy.error || (approved
-    ? policyLabels[approved.status] + ' · Build ' + approved.build + ' · ' + arch + '　' + policyHints[approved.status]
-    : '此目標尚未核准。請核對簽署版本、平台、頻道及實際封裝架構。');
+    ? policyLabels[approved.status] + ' · Build ' + approved.build + ' · ' + arch + '　服務套用政策後，' + policyHints[approved.status]
+    : '此目標尚未在本機核准。請核對簽署版本、平台、頻道及實際封裝架構。');
   if (!policy.error && requiresSso) {
     note.textContent += ' 此遊戲所有平台與頻道均須單點登入。尚未遷移的版本無法遊玩。';
   }
   $('#delivery-path').textContent = policy.policy;
+  const revision = $('#policy-revision');
+  revision.hidden = !policy.revision || policy.revision === 'empty';
+  revision.textContent = revision.hidden ? '' : '本機政策 SHA-256 · ' + policy.revision;
   $('#approve').disabled = Boolean(policy.error || !release || !game.listed || release.build < approved?.build ||
     (same && approved.status === 'active' && !modeChange));
   $('#approve').textContent = same && approved.status !== 'active' ? '恢復供應' : '核准版本';
@@ -289,11 +292,11 @@ function reviewDelivery(status, label) {
   const hint = enablingSso ? '服務讀取政策後，此遊戲的所有平台與頻道都必須使用單點登入。舊版遊戲內登入會失效，硬下架也不會解除限制。'
     : policyHints[status];
   showDecision('delivery', [
-    ['遊戲', game.title + ' · ' + game.id], ['發行環境', policy.environment],
+    ['遊戲', game.title + ' · ' + game.id], ['本機政策環境', policy.environment],
     ['平台與頻道', [platformName[release.platform], arch, release.channel].join(' · ')],
     ['登入方式', loginLabels[launchMode]],
     ['版本', release.version + ' · Build ' + release.build], ['清單 SHA-256', release.sha256], ['政策檔案', policy.policy]
-  ], hint, { id: game.id, revision: state.revision, status, environment: policy.environment,
+  ], '本次只更新本機政策，線上狀態未知。' + hint, { id: game.id, revision: state.revision, status, environment: policy.environment,
     os: release.platform, arch, channel: release.channel, build: release.build, launchMode, policyRevision: policy.revision }, label);
 }
 
@@ -495,7 +498,7 @@ async function changeVisibility() {
   const game = current();
   if (!await unlock()) return;
   const text = game.listed
-    ? '所有平台和頻道都會從簽署目錄下架。版本與檔案都會保留。請先確認所有已部署的下載政策都已硬下架。'
+    ? '所有平台和頻道都會從本機簽署目錄下架，版本與檔案保留。工具無法查詢遠端，請先逐一確認各遠端服務已硬下架。'
     : '將驗證所有已保留的版本和下載區塊，成功後恢復原有平台和頻道。';
   showDecision('visibility', [
     ['遊戲', game.title], ['遊戲 ID', game.id], ['受影響版本', game.releases.length], ['寫入目錄', state.feed]
@@ -513,7 +516,7 @@ async function transfer(action) {
   if (restoring) items.push(['存檔名稱', game.archive.folder]);
   const text = restoring
     ? '選取上列存檔資料夾。驗證通過後，所有版本將複製回發行目錄。原存檔會保留，遊戲仍維持下架。'
-    : '請在發行目錄之外選擇位置。系統會建立專屬子資料夾，驗證存檔後移除發行目錄中的專用檔案，保留共用區塊。請妥善保存存檔，日後重新上架前須先還原。';
+    : '請先確認所有遠端服務已停止提供這些版本。選擇發行目錄以外的位置後，系統會建立子資料夾，驗證存檔並移除本機專用檔案，保留共用區塊。日後重新上架前須先還原。';
   showDecision(action, items, text, { id: game.id, revision: state.revision }, restoring ? '從存檔還原' : '遷移存檔');
 }
 
@@ -585,11 +588,11 @@ async function follow(job) {
   if (job.action === 'delivery') {
     const { environment, status, build, legacy } = job.result;
     message([job.id, environment, 'Build ' + build, policyLabels[status]].join(' · ') +
-      '。本機政策已更新。' + (legacy ? '此版本含有 LocalAccounts，僅供本機測試。' : ''));
+      '。線上狀態未知，請另行部署並核對服務端。' + (legacy ? '此版本含有 LocalAccounts，僅供本機測試。' : ''));
     return;
   }
   if (isTransfer(job.action)) return transferResult(job);
-  const done = publishing ? '已發佈 Build ' + job.result.build : job.result.listed ? '已重新上架' : '已下架';
+  const done = publishing ? '已簽署 Build ' + job.result.build : job.result.listed ? '已在本機目錄重新上架' : '已從本機目錄下架';
   message(job.id + ' ' + done + '。' + (state.zip.privateDelivery ? '請核對私有下載的核准版本。'
     : state.custom ? '請依序部署到玩家使用的來源。' : '請在啟動器檢查更新。'));
 }
