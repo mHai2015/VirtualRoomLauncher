@@ -8,8 +8,8 @@ const path = require('node:path');
 const { verifyCatalog, verifyManifest } = require('../runtime.cjs');
 const { inspectCatalog } = require('./publish.cjs');
 const { verifyLocalGame, readConfigFile } = require('./game-archive.cjs');
-const { ENVIRONMENTS: environments, LAUNCH_MODES, SCHEMA, MAX_POLICY: maxBytes,
-  lane, releaseRow, parseApproval, validateApproval, requireSsoEntry } = require('../app/contracts/release-v1.cjs');
+const { ENVIRONMENTS: environments, LAUNCH_MODES, REMOTE_CHANNELS, SCHEMA, MAX_POLICY: maxBytes,
+  lane, releaseRow, parseApproval, validateApproval, validateRemoteCandidate, requireSsoEntry } = require('../app/contracts/release-v1.cjs');
 
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
@@ -157,7 +157,8 @@ function approveDelivery(options) {
       }
       if (previous?.build === next.build) check(findBuild(prior.catalog, previous), '請使用新的 Build。');
       legacy = verifyFiles(source, catalog, next, environment, onProgress).legacy;
-      validateApproval(next, environment);
+      if (Object.hasOwn(REMOTE_CHANNELS, environment)) validateRemoteCandidate(next, environment);
+      else validateApproval(next, environment);
     }
     const data = JSON.stringify({ schema: SCHEMA, environment, catalog, releases }) + '\n';
     check(Buffer.byteLength(data) <= maxBytes, '政策檔案過大。');

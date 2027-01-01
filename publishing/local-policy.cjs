@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const { environments, readPolicy, approveDelivery } = require('./delivery.cjs');
+const { REMOTE_CHANNELS, validateRemoteCandidate } = require('../app/contracts/release-v1.cjs');
 
 // A local policy can be used directly by a development server, copied elsewhere,
 // or never activated. Only a server can report what it has actually loaded.
@@ -25,7 +26,15 @@ function localPolicies({ deliveryRoot, publicKey, feed }) {
       const policy = file(environment);
       try {
         const { revision, releases } = readPolicy({ policy, publicKey, environment });
-        return localView({ policy, environment, revision, releases });
+        const view = localView({ policy, environment, revision, releases });
+        if (Object.hasOwn(REMOTE_CHANNELS, environment)) {
+          view.remoteChannel = REMOTE_CHANNELS[environment];
+          // A cutover problem must not hide the very rows that need repair.
+          try {
+            for (const row of releases) validateRemoteCandidate(row, environment);
+          } catch (error) { view.candidateError = error.message; }
+        }
+        return view;
       } catch (error) {
         return localView({ policy, environment, error: error.message, releases: [] });
       }

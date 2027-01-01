@@ -101,6 +101,48 @@ test('preflight fails closed on mismatched games, revisions, policies, products 
   await assert.rejects(remoteRelease(opts), /corrupt/i);
 });
 
+test('preflight validates every non-withdrawn lane before choosing Windows x64 builds', async t => {
+  const opts = fixture(t);
+  const { policy, feed, root, profile, deliveryRoot } = opts;
+  const { productId, build, entry } = profile.games[0];
+  const temp = path.dirname(root);
+  publish({ key: path.join(temp, 'test.pem'), out: feed, source: path.join(temp, productId),
+    id: productId, title: productId, build, entry, platform: 'windows', channel: 'development', version: '1.0' });
+
+  // A legacy operator could approve a real, signed development build alongside both beta games.
+  const old = JSON.parse(fs.readFileSync(policy));
+  old.catalog = JSON.parse(fs.readFileSync(path.join(feed, 'catalog.json')));
+  const extra = { ...old.releases[0], channel: 'development' };
+  old.releases.push(extra);
+  fs.writeFileSync(policy, JSON.stringify(old));
+  for (const mode of ['check', 'export', 'zip']) {
+    await assert.rejects(remoteRelease({ ...opts, mode }), /beta/);
+  }
+  assert.equal(fs.existsSync(path.join(root, 'dist')), false);
+  const { handle } = createService({ root, deliveryRoot });
+  const staging = (await handle('state')).delivery.find(p => p.environment === 'staging');
+  assert.equal(staging.remoteChannel, 'beta');
+  assert.match(staging.candidateError, /beta/);
+  assert.equal(staging.releases.length, 3);
+
+  // A stopped non-x64 lane is still live for previous owners, so it must use SSO as well.
+  Object.assign(extra, { channel: 'beta', arch: 'arm64', status: 'stopped', launchMode: 'legacy' });
+  delete extra.launchRevision;
+  fs.writeFileSync(policy, JSON.stringify(old));
+  await assert.rejects(remoteRelease(opts), /單點登入/);
+  // An operator can repair that target in place, or retire it while preserving its legacy mode.
+  const fix = { ...extra, policy, source: feed, publicKey: fs.readFileSync(path.join(root, 'publisher.pem')),
+    environment: 'staging' };
+  approveDelivery({ ...fix, status: 'active', launchMode: 'sso' });
+  assert.equal((await remoteRelease(opts)).builds.length, 2);
+  assert.equal((await handle('state')).delivery.find(p => p.environment === 'staging').candidateError, undefined);
+  extra.channel = 'development';
+  fs.writeFileSync(policy, JSON.stringify(old));
+  const retired = approveDelivery({ ...fix, channel: extra.channel, status: 'withdrawn' });
+  assert.equal(retired.launchMode, 'legacy');
+  assert.equal((await remoteRelease(opts)).builds.length, 2);
+});
+
 test('remote preflight rejects player save data even if placed inside an otherwise signed package', async t => {
   await assert.rejects(remoteRelease(fixture(t, 'player.sav')), /存檔/);
   await assert.rejects(remoteRelease(fixture(t, 'DefaultGame.ini')), /本機服務/);

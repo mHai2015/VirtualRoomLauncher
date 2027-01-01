@@ -4,7 +4,9 @@
 
 **遠端交付**　請在隔離的政策與鏡像完成核准，再到「遠端發行」選擇 staging / beta 或 production / stable。離線預檢、匯出設定和產生候選 ZIP 都不會改寫政策。[Windows 遠端發行](WindowsRemoteRelease.md)
 
-**1.3.0**　核准時可選擇「單點登入」或「遊戲內登入」。正式環境必須使用單點登入。請參閱 [P2 發行設定 / SSO integration](SingleSignOn.md)。
+**核准規則**　開發環境可使用遊戲內登入，已啟用單點登入的遊戲沿用原有限制。預備環境只核准 `beta`，正式環境只核准 `stable`，兩者皆須使用單點登入。發行中心、管理桌面與 CLI 共用核准檢查。請參閱 [P2 發行設定 / SSO integration](SingleSignOn.md)。
+
+預檢會檢查整份政策，包含其他平台、架構和停售版本。舊政策仍可查看和硬下架。遇到不符規則的目標，請核對遊戲與架構。如果只有登入方式不符，確認執行檔支援單點登入後重新核准。如果頻道不符，請將錯誤目標硬下架，並另行核准正確頻道。停售的既有玩家仍可遊玩，因此只停售無法解除預檢錯誤。
 
 VirtualRoomLauncher 1.2 · P1 · VirtualRoomServices
 

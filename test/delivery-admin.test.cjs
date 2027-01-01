@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -30,9 +30,9 @@ function fixture(t) {
     source: 'feed', channel: 'development', gameDelivery: { environment: 'development' }
   }));
   fs.mkdirSync(source);
-  function stage(id, build, out = feed) {
+  function stage(id, build, out = feed, channel = 'development') {
     fs.writeFileSync(path.join(source, 'inert'), id + build);
-    return publish({ key, out, source, id, title: id, channel: 'development', version: String(build),
+    return publish({ key, out, source, id, title: id, channel, version: String(build),
       build, platform: 'windows', entry: 'inert' });
   }
   const options = { publicKey: fs.readFileSync(publicFile), source: feed, policy, environment: 'development',
@@ -130,7 +130,7 @@ test('delivery CLI verifies the publisher and refuses a replacement of an approv
 });
 
 test('SSO revisions survive stop-sale and rotate after withdrawal or a new build', t => {
-  const { stage, options, deliveryRoot } = fixture(t);
+  const { stage, options, deliveryRoot, feed } = fixture(t);
   stage('meadow', 1);
   stage('meadow', 2);
   const first = approveDelivery({ ...options, launchMode: 'sso' });
@@ -143,9 +143,43 @@ test('SSO revisions survive stop-sale and rotate after withdrawal or a new build
   assert.notEqual(restored.launchRevision, first.launchRevision);
   const second = approveDelivery({ ...options, launchMode: 'sso', build: 2 });
   assert.notEqual(second.launchRevision, restored.launchRevision);
-  const prod = { ...options, environment: 'production', policy: path.join(deliveryRoot, 'production', 'policy.json') };
+  stage('meadow', 1, feed, 'stable');
+  const prod = { ...options, environment: 'production', channel: 'stable', policy: path.join(deliveryRoot, 'production', 'policy.json') };
   assert.throws(() => approveDelivery(prod), /正式環境/);
   assert.equal(approveDelivery({ ...prod, launchMode: 'sso' }).launchMode, 'sso');
+});
+
+test('delivery CLI rejects mixed channels and non-SSO remote approvals without changing the policy', t => {
+  const { stage, feed, publicFile, options, deliveryRoot } = fixture(t);
+  stage('meadow', 1);
+  for (const [environment, channel] of [['staging', 'beta'], ['production', 'stable']]) {
+    stage('meadow', 1, feed, channel);
+    const policy = path.join(deliveryRoot, environment, 'policy.json');
+    const cli = (lane, mode) => spawnSync(process.execPath, [path.resolve(__dirname, '../tools/delivery.cjs'),
+      '--source', feed, '--public-key', publicFile, '--policy', policy, '--environment', environment,
+      '--product', 'meadow', '--os', 'windows', '--arch', 'x64', '--channel', lane,
+      '--launch-mode', mode, '--build', '1', '--status', 'active'], { encoding: 'utf8' });
+    const legacy = cli(channel, 'legacy');
+    assert.equal(legacy.status, 1);
+    assert.match(legacy.stderr, /單點登入/);
+    assert.equal(fs.existsSync(policy), false);
+    approveDelivery({ ...options, policy, channel, environment, launchMode: 'sso' });
+    const before = fs.readFileSync(policy);
+    const mixed = cli('development', 'sso');
+    assert.equal(mixed.status, 1);
+    assert.match(mixed.stderr, new RegExp(channel));
+    assert.deepEqual(fs.readFileSync(policy), before);
+  }
+});
+
+test('operator picker supports the nested game checkout without opening a key', async t => {
+  const { root } = fixture(t);
+  const keys = path.join(path.dirname(root), 'Unreal Projects', 'MyVirtualRoom', 'Saved', 'LauncherPrivate');
+  fs.mkdirSync(keys, { recursive: true });
+  let initial;
+  const { handle } = createService({ root, picker: (kind, folder) => { initial = folder; } });
+  assert.deepEqual(await handle('browse', { kind: 'key' }), { canceled: true });
+  assert.equal(initial, keys);
 });
 
 test('SSO follows the product across builds and targets even after withdrawal', t => {

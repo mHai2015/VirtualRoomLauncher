@@ -249,23 +249,26 @@ function renderDelivery(keepMode = false) {
   const same = approved && release?.build === approved.build;
   const select = $('#launch-mode');
   const requiresSso = targets.some(row => row.launchMode === 'sso');
-  select.disabled = policy.environment === 'production' || requiresSso;
+  const wrongChannel = policy.remoteChannel && release && release.channel !== policy.remoteChannel;
+  select.disabled = Boolean(policy.remoteChannel || requiresSso);
   if (select.disabled) select.value = 'sso';
   else if (keepMode !== true) select.value = approved ? (approved.launchMode || 'legacy') : 'sso';
   const modeChange = same && (approved.launchMode || 'legacy') !== select.value;
   const note = $('#delivery-state');
-  note.dataset.status = policy.error ? 'error' : approved?.status || '';
+  note.dataset.status = policy.error || wrongChannel ? 'error' : approved?.status || '';
   note.textContent = policy.error || (approved
     ? policyLabels[approved.status] + ' · Build ' + approved.build + ' · ' + arch + '　服務套用政策後，' + policyHints[approved.status]
     : '此目標尚未在本機核准。請核對簽署版本、平台、頻道及實際封裝架構。');
-  if (!policy.error && requiresSso) {
+  if (wrongChannel) {
+    note.textContent += ' ' + policy.environment + ' 只可核准 ' + policy.remoteChannel + ' 頻道。';
+  } else if (!policy.error && requiresSso) {
     note.textContent += ' 此遊戲所有平台與頻道均須單點登入。尚未遷移的版本無法遊玩。';
   }
   $('#delivery-path').textContent = policy.policy;
   const revision = $('#policy-revision');
   revision.hidden = !policy.revision || policy.revision === 'empty';
   revision.textContent = revision.hidden ? '' : '本機政策 SHA-256 · ' + policy.revision;
-  $('#approve').disabled = Boolean(policy.error || !release || !game.listed || release.build < approved?.build ||
+  $('#approve').disabled = Boolean(policy.error || wrongChannel || !release || !game.listed || release.build < approved?.build ||
     (same && approved.status === 'active' && !modeChange));
   $('#approve').textContent = same && approved.status !== 'active' ? '恢復供應' : '核准版本';
   $('#stop-sale').disabled = !same || approved.status !== 'active';
@@ -606,18 +609,17 @@ $('#refresh').onclick = () => run(() => refresh());
 const remoteForm = $('#remote-form');
 function remoteTargets() {
   const environment = remoteForm.elements.environment.value;
-  const channel = environment === 'staging' ? 'beta' : 'stable';
   const policy = state.delivery.find(value => value.environment === environment);
+  const channel = policy?.remoteChannel;
   remoteForm.dataset.revision = policy?.revision || '';
   const rows = policy?.releases.filter(row => row.os === 'windows' && row.arch === 'x64' &&
     row.channel === channel && row.status !== 'withdrawn') || [];
   // Do not carry staging URLs into a production export (or vice versa).
   for (const input of all('#remote-form input[type=url]')) input.value = '';
   $('#remote-games').replaceChildren();
-  const valid = rows.length && rows.every(row => row.launchMode === 'sso');
-  $('#remote-hint').textContent = policy?.error || (!rows.length
+  const valid = rows.length && !policy.candidateError;
+  $('#remote-hint').textContent = policy?.error || policy?.candidateError || (!rows.length
     ? '請先在「私有下載」核准此環境與頻道的單點登入版本。'
-    : !valid ? '仍有舊登入版本。請先逐一核准 SSO 或下架。'
     : '核對 ' + rows.length + ' 款 SSO 遊戲。請勿填入憑證、一次性網址或密碼。');
   for (const button of all('#remote-form .actions button')) {
     button.disabled = !valid || (button.value === 'zip' && (state.platform !== 'windows' || state.zip.arch !== 'x64'));
@@ -668,7 +670,8 @@ remoteForm.onsubmit = event => {
       }
       return game;
     });
-    const profile = { environment: environment.value, channel: environment.value === 'staging' ? 'beta' : 'stable',
+    const policy = state.delivery.find(item => item.environment === environment.value);
+    const profile = { environment: environment.value, channel: policy.remoteChannel,
       accountServer: accountServer.value.trim(), objectOrigin: objectOrigin.value.trim(),
       launcherSource: launcherSource.value.trim(), games };
     await follow(await api('remote', { profile, mode }));

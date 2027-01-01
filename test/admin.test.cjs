@@ -93,6 +93,26 @@ test('admin binds to loopback, serves only UI assets and requires the same origi
   }
 });
 
+test('delivery API rejects mismatched remote channels and legacy approvals without trusting the browser', async t => {
+  const { post, run, draft } = await fixture(t, true);
+  draft.channel = 'beta';
+  draft.revision = (await post('state')).revision;
+  const { ticket } = await post('preview', draft);
+  await run('publish', { ticket });
+  const { revision, delivery } = await post('state');
+  const data = { id: draft.id, confirm: draft.id, os: draft.platform, arch: 'x64', channel: draft.channel,
+    revision, policyRevision: 'empty', build: 1, status: 'active' };
+  for (const [environment, launchMode, reason] of [
+    ['production', 'sso', /stable/], ['staging', 'legacy', /單點登入/]
+  ]) {
+    const policy = delivery.find(row => row.environment === environment);
+    const failed = await run('delivery', { ...data, environment, launchMode, remoteChannel: 'beta' }, 'failed');
+    assert.match(failed.error, reason);
+    assert.equal(fs.existsSync(policy.policy), false);
+  }
+  await run('delivery', { ...data, environment: 'staging', launchMode: 'sso' });
+});
+
 test('picker enforces pinned signing identity, relative entries and revocation of a pending review', async t => {
   const { post, picks, key, other, file, draft } = await fixture(t);
   const state = await post('state');

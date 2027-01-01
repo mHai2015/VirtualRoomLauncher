@@ -7,7 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { token, platform } = require('../runtime.cjs');
 const { worldAddress } = require('../app/contracts/endpoints.cjs');
-const { requireSsoEntry, REMOTE_CHANNELS } = require('../app/contracts/release-v1.cjs');
+const { requireSsoEntry, REMOTE_CHANNELS, validateRemoteCandidate } = require('../app/contracts/release-v1.cjs');
 const { readPolicy, verifyFiles } = require('./delivery.cjs');
 const { validateOnlineSource } = require('./release-feed.cjs');
 const { buildRelease, outputFolder, settings } = require('./release.cjs');
@@ -73,8 +73,8 @@ async function remoteRelease({ root = project, profile, feed, policy, products, 
     '需要 Ed25519 發行公鑰。');
   const current = () => readPolicy({ policy, publicKey, environment });
   const { releases, revision, catalog } = current();
-  const targets = releases.filter(row => row.os === 'windows' && row.arch === 'x64' &&
-    row.channel === channel && row.status !== 'withdrawn');
+  for (const row of releases) validateRemoteCandidate(row, environment);
+  const targets = releases.filter(row => row.os === 'windows' && row.arch === 'x64' && row.status !== 'withdrawn');
   check(targets.length === games.length, '請逐一設定該環境及頻道所有已核准或停售的 Windows x64 遊戲。');
   const builds = games.map(({ productId, serviceGameId, build, entry }) => {
     const row = targets.find(target => target.productId === productId);

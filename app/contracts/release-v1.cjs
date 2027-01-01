@@ -54,6 +54,18 @@ function validateApproval(row, environment) {
   return target;
 }
 
+// Remote cutovers apply to the entire policy, including stopped releases.
+// Keep legacy policies readable so an operator can withdraw an invalid lane.
+function validateRemoteCandidate(row, environment) {
+  const target = validateApproval(row, environment);
+  if (!Object.hasOwn(REMOTE_CHANNELS, environment)) throw new Error("遠端發行環境無效。");
+  const channel = REMOTE_CHANNELS[environment];
+  if (row.status !== "withdrawn" && (row.channel !== channel || row.launchMode !== "sso")) {
+    throw new Error(target + " 不符合 " + environment + " 的發行要求。請使用 " + channel + " 頻道及單點登入，或將此目標硬下架。");
+  }
+  return target;
+}
+
 // UE bootstrap wrappers can close stdin before the game consumes the SSO code.
 function requireSsoEntry(id, platform, entry) {
   if (!Object.hasOwn(spec.ssoEntries, id)) return;
@@ -63,4 +75,5 @@ function requireSsoEntry(id, platform, entry) {
 }
 
 module.exports = { SCHEMA, ENVIRONMENTS, PLATFORMS, ARCHES, STATUSES, LAUNCH_MODES, REMOTE_CHANNELS, TARGET,
-  TOKEN, BLOCK, MAX_MANIFEST, MAX_CATALOG, MAX_POLICY, lane, releaseRow, parseApproval, validateApproval, requireSsoEntry };
+  TOKEN, BLOCK, MAX_MANIFEST, MAX_CATALOG, MAX_POLICY, lane, releaseRow, parseApproval, validateApproval,
+  validateRemoteCandidate, requireSsoEntry };
