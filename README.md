@@ -4,6 +4,8 @@
 
 **模組與入口 / Components**　[玩家端、發行工具與共用契約](publishing/README.md) · [發行中心操作](docs/DeliveryAdmin.md)。玩家使用 `Start-Launcher`，管理人員使用 VirtualRoomAdmin 的 `Start-Admin`。
 
+**Windows 共用 Docker 私測服**　使用已配對的 Services 與 Windows 版 Electron 時，執行 `Start\Windows\Start-Launcher.cmd --shared`。首次配對請依[共用開發服指南](../VirtualRoomServices/Docs/Shared-Docker.md)安裝服務。玩家端只取本機 Git HEAD 的程式碼。更新 Git 後會另建對應版本的程式目錄並沿用玩家 Profile。一般雙擊啟動器仍使用原有開發設定。
+
 **Windows 遠端發行 / Windows remote release**　使用「發行中心 → 遠端發行」或 [P0 操作指南](docs/WindowsRemoteRelease.md) 核對私有下載、逐款 SSO、遊戲入口與發行者簽章。保留根目錄 `launcher.json` 的開發設定。The offline check never publishes or signs a release.
 
 ## 本機開發 / Local development

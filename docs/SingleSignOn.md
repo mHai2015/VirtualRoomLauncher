@@ -38,3 +38,8 @@ The launcher checks authorization and the signed release before requesting a one
 The game reads one newline-terminated UTF-8 JSON document from private stdin with `code`, `productId`, `build` and `serviceGameId`. Exchange the first three values within 60 seconds at `POST /v1/games/{serviceGameId}/launch/exchange` on the configured account service. Never pass the platform bearer or the grant in process arguments, environment, logs or files. Use the resulting game session to load characters and obtain a world ticket.
 
 Run `node --test test/*.test.cjs` and `node --test test/platform-integration.cjs` with the paired service available in the sibling directory. The P2 integration case uses a temporary account and a real child pipe with a stand-in game process. It exercises exchange, replay rejection and the character API. Test your actual UE build with the corresponding server before external distribution.
+
+
+## Windows 共用開發服
+
+以 VirtualRoomAdmin 核准的 Windows x64 清單建立每款遊戲的 `ssoGames`。啟動時再核對產品、服務遊戲 ID 與原生入口。只有 `development` 且帳戶來源為 HTTP 回環服務時，已設定的 `dedicated` 入口才能使用明確的本機世界位址。缺少位址時會在申請啟動碼前中止。遠端及正式環境仍拒絕回環位址。參閱 [共用 Docker 私測服](../../VirtualRoomServices/Docs/Shared-Docker.md)。

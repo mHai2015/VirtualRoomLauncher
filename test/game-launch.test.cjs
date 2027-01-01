@@ -147,3 +147,29 @@ test("world addresses are bare host:port values and only UE inner binaries recei
   assert.doesNotThrow(() => requireSsoEntry(id, "windows", entry));
   assert.doesNotThrow(() => requireSsoEntry(id, "windows", entry.replace(".exe", "-Win64-Shipping.exe")));
 });
+
+
+test("pinned development routes allow an explicit local world only for a local development account", async t => {
+  const { account, config, grant, item, launch, release, calls } = setup(t);
+  const productId = "testarena";
+  const native = "TestArena/Binaries/Win64/TestArena.exe";
+  grant.serviceGameId = "TestArena";
+  account.items.set(productId, { ...item, productId, serviceGameId: grant.serviceGameId });
+  const route = { mode: "dedicated", entry: native, serviceGameId: grant.serviceGameId };
+  config.ssoGames = { [productId]: route };
+  const start = () => startGame({ executable: native, args: [], account, epoch: 1, config, id: productId,
+    data: { entry: native }, release, onSpawn: () => {} });
+  await assert.rejects(start(), /world_invalid/);
+  route.worldAddress = "127.0.0.1:7777";
+  for (const environment of ["staging", "production"]) {
+    account.policy.environment = environment;
+    await assert.rejects(start(), /world_invalid/);
+  }
+  account.policy.environment = "development";
+  account.origin = "https://test.example.org";
+  await assert.rejects(start(), /world_invalid/);
+  assert.equal(calls.length, 0);
+  account.origin = "http://127.0.0.1:8765";
+  await start();
+  assert.deepEqual(launch.mock.calls[0].arguments[1], [route.worldAddress, "-VRSLaunchPipe"]);
+});

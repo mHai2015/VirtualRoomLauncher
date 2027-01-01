@@ -67,7 +67,11 @@ async function startGame({ executable, args, config, account, epoch, id, data, r
     requireSsoEntry(id, config.platform, data.entry);
     if (route) {
       if (route.mode === "dedicated") {
-        const address = worldAddress(route.worldAddress, false);
+        // A pinned route must supply its own address, even on an isolated workstation.
+        if (typeof route.worldAddress !== "string") throw new Error("world_invalid");
+        const localDevelopment = account.policy.environment === "development" &&
+          /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):[0-9]+$/.test(account.origin);
+        const address = worldAddress(route.worldAddress, localDevelopment);
         // A positional UE travel URL connects during startup. The remote MyVirtualRoom
         // client must first exchange its grant and prepare encrypted ClientTravel.
         if (id === "myvirtualroom") args.push("-VRSWorld=" + address);
