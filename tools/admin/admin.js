@@ -268,6 +268,12 @@ function renderDelivery(keepMode = false) {
   const revision = $('#policy-revision');
   revision.hidden = !policy.revision || policy.revision === 'empty';
   revision.textContent = revision.hidden ? '' : '本機政策 SHA-256 · ' + policy.revision;
+  if (state.qaRevision && policy.environment === 'staging') {
+    revision.hidden = false;
+    revision.textContent = (state.qaRevision === policy.revision
+      ? '與開啟時的 Windows Docker 政策一致' : '本機候選與開啟時的 Windows Docker 政策不同') +
+      ' · SSH 核對摘要 ' + state.qaRevision;
+  }
   $('#approve').disabled = Boolean(policy.error || wrongChannel || !release || !game.listed || release.build < approved?.build ||
     (same && approved.status === 'active' && !modeChange));
   $('#approve').textContent = same && approved.status !== 'active' ? '恢復供應' : '核准版本';
@@ -324,13 +330,20 @@ async function refresh(resume = true) {
   const first = !state;
   state = await api('state');
   if (first && state.zip.arch) $('#architecture').value = state.zip.arch;
+  if (first && state.qaRevision) {
+    $('#environment').value = 'staging';
+    $('#architecture').value = 'x64';
+    $('#delivery-heading').textContent = '私有下載 · Windows Docker 測試服';
+  }
   $('#zip').disabled = false;
   $('#remote-release').disabled = state.zip.onlineOnly || !state.zip.privateDelivery;
   $('#add').disabled = $('#key').disabled = state.zip.onlineOnly;
-  $('#feed-label').textContent = state.zip.onlineOnly ? '公開發行目錄' : '本機發行目錄';
+  $('#feed-label').textContent = state.qaRevision ? 'Windows Docker 發行鏡像' :
+    state.zip.onlineOnly ? '公開發行目錄' : '本機發行目錄';
   $('#feed').textContent = state.feed ?? (state.zip.onlineSource || '請在「發行 ZIP」中指定網址。');
   $('#channel').textContent = state.channel;
-  $('#scope').textContent = state.zip.onlineOnly ? '目前僅提供連線打包，不會建立本機目錄。' : state.zip.privateDelivery
+  $('#scope').textContent = state.qaRevision ? '已經由 SSH 核對測試服。此處更改只寫入隔離候選，部署後才會生效。' :
+    state.zip.onlineOnly ? '目前僅提供連線打包，不會建立本機目錄。' : state.zip.privateDelivery
     ? '簽署版本後，請在私有下載區核准對應的 Build。只有服務端啟用的政策會影響玩家。' : state.custom
     ? '此目錄與啟動器來源分開。部署時先同步區塊和清單，最後切換 catalog.json。'
     : '啟動器成功重新整理後生效。此工具只寫入本機，不會上傳。';

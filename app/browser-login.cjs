@@ -1,6 +1,6 @@
 "use strict";
 
-// First-party public desktop client. Only the system browser sees credentials.
+// PKCE callback shared by the system browser and the isolated Mac Docker test window.
 const http = require("node:http");
 const { randomBytes, createHash } = require("node:crypto");
 
@@ -53,7 +53,7 @@ async function browserLogin({ origin, screen, lang, signal, open }) {
           grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: redirect
         }));
       });
-      Promise.resolve(open(url.href)).catch(() => reject(new Error("login_failed")));
+      Promise.resolve(open(url.href, stop)).catch(() => reject(new Error("login_failed")));
     });
   } finally {
     controller.abort();

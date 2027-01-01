@@ -12,7 +12,9 @@
 
 ## 1　開啟後台，核對發行目錄
 
-1. 在發行機安裝 Node.js 22.12 以上。Windows 雙擊 [Start/Windows/LauncherAdmin.cmd](../Start/Windows/LauncherAdmin.cmd)。三個桌面平台也可以在 `VirtualRoomLauncher` 根目錄執行 `node tools/admin.cjs` 或 `npm run admin`。後台無需安裝 Electron。
+日常管理使用 [VirtualRoomAdmin](../../VirtualRoomAdmin/README.md) 的 `Start-Admin`。本頁介紹進階網頁發行中心。
+
+1. 在發行機安裝 Node.js 22.12 以上。三個桌面平台都可以在 `VirtualRoomLauncher` 根目錄執行 `npm run admin` 或 `node tools/admin.cjs`。網頁發行中心無需安裝 Electron。
 2. 保留終端機。若瀏覽器未自動開啟，請在同一台機器開啟終端機列出的完整網址。網址包含本次操作憑證，請勿分享。後台只監聽 `127.0.0.1`。
 3. 檢查頁尾的**本機發行目錄**。目前 Windows 開發包使用專案的 `feed` 和 `development` 頻道。選「全部」可核對 `myvirtualroom` 的兩筆 Windows 版本，包括已下架或封存的記錄。若預期有遊戲卻顯示空白，先確認來源，還原原有的 `catalog.json`、`manifests/` 及 `chunks/`。Git 不包含發行目錄。
 4. 預設為唯讀。點左下角**選擇發行私鑰**，透過系統對話框選擇與 `publisher.pem` 匹配的 Ed25519 私鑰。本機開發環境的選擇器會優先開啟同層 MyVirtualRoom 的 `Saved/LauncherPrivate/`。私鑰只供發行機使用，請另作受保護備份，勿放入遊戲、公開目錄或版本庫。不要重建金鑰覆蓋現有發行身分。

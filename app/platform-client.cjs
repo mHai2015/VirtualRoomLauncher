@@ -42,7 +42,7 @@ class PlatformClient {
     this.origin = accountOrigin(context.config.accountServer);
     this.context = context;
     this.policy = deliveryConfig(context.config);
-    this.vault = context.testAccounts ? undefined : context.electron?.safeStorage;
+    this.vault = context.testAccounts || context.qaLogin ? undefined : context.electron?.safeStorage;
     this.directory = path.join(context.root, ".accounts", hash(this.origin));
     this.tokenFile = path.join(this.directory, "session.bin");
     this.query = new URLSearchParams({ os: context.config.platform, arch: process.arch, channel: context.config.channel });
@@ -61,6 +61,7 @@ class PlatformClient {
   snapshot() {
     return {
       signedIn: !!this.session && !this.pending, username: this.session?.username || "", server: this.origin,
+      ...(this.context.qaLogin && { lanQA: true }),
       restoring: !!this.pending && this.restoring,
       busy: !!this.pending, error: this.error, offline: this.offline,
       rememberAvailable: this.rememberAvailable, claimable: this.offline ? [] : this.claimable
@@ -187,7 +188,7 @@ class PlatformClient {
       // Report an unreachable server in the launcher instead of waiting for a browser timeout.
       await this.request("/v1/launcher/health", { signal });
       body = await browserLogin({ origin: this.origin, lang, screen, signal,
-        open: url => this.context.electron.shell.openExternal(url) });
+        open: this.context.qaLogin || (url => this.context.electron.shell.openExternal(url)) });
     }
     this.guard(epoch);
     await this.exchange(body, remember, epoch, signal);

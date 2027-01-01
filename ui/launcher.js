@@ -79,6 +79,11 @@
     restoring: ["Signing in…", "正在登入…"],
     restoringHelp: ["Reconnecting to your account on this device.", "正在恢復此裝置上的登入狀態。"],
     browserSignIn: ["Sign in with browser", "使用瀏覽器登入"],
+    qaSignIn: ["Sign in to test server", "登入測試服"],
+    qaHelp: ["Windows Docker · Use a test account only. Games are listed for this Mac.", "Windows Docker · 請使用測試帳戶。遊戲庫只列出支援此 Mac 的版本。"],
+    qaWaiting: ["Test account sign-in", "測試帳戶登入"],
+    qaWaitingHelp: ["Complete sign-in in the separate test window.", "請在獨立的測試視窗內完成登入。"],
+    qaSession: ["Test sign-in lasts until you quit.", "測試版關閉後會清除登入狀態。"],
     register: ["Create an account", "建立帳戶"], recover: ["Forgot password?", "忘記密碼？"],
     remember: ["Keep me signed in", "保持登入"],
     signOut: ["Sign out", "登出"], switchAccount: ["Switch account", "切換帳戶"],
@@ -246,13 +251,15 @@
     $("#account").hidden = !account?.signedIn;
     $("#device-row").hidden = $("#shared-warning").hidden = !account;
     if (!account) return;
-    text("#server", account.server || "");
+    text("#server", account.lanQA ? "Windows Docker · staging / beta" : account.server || "");
     renderAccountRows(account);
     if (welcome) {
       $("#empty").hidden = $("article").hidden = true;
       const restoring = account.busy && account.restoring;
-      text("#welcome-title", t(restoring ? "restoring" : account.busy ? "waiting" : "welcome"));
-      text("#welcome-detail", t(restoring ? "restoringHelp" : account.busy ? "waitingHelp" : "signInHelp"));
+      text("#welcome-title", t(restoring ? "restoring" : account.busy ? (account.lanQA ? "qaWaiting" : "waiting") : "welcome"));
+      text("#welcome-detail", t(account.lanQA ? (account.busy ? "qaWaitingHelp" : "qaHelp") :
+        restoring ? "restoringHelp" : account.busy ? "waitingHelp" : "signInHelp"));
+      text("#sign-in span", t(account.lanQA ? "qaSignIn" : "browserSignIn"));
       $("#credentials").hidden = !!account.busy;
       $("#cancel-sign-in").hidden = !account.busy;
       $("#cancel-sign-in").disabled = pending;
@@ -260,6 +267,7 @@
       $("#remember").disabled = !account.rememberAvailable || pending;
       if (!account.rememberAvailable) $("#remember").checked = false;
       $("#remember-note").hidden = !!account.rememberAvailable;
+      text("#remember-note", t(account.lanQA ? "qaSession" : "storage_unavailable"));
       text("#welcome-version span", $("#self-version").textContent + " · " + $("#self-status").textContent);
     }
     const user = account.signedIn ? account.username || "" : "";

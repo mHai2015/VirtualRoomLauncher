@@ -2,7 +2,7 @@
 
 **P1**　[VirtualRoomAdmin](../../VirtualRoomAdmin/README.md) 透過本機 Node 工作程序共用此模組。在桌面直接核准、停售及下架，或從同一工作階段開啟完整發行中心。桌面預設另用家目錄的 `.virtualroom/admin/candidates` 準備政策，原工具的預設目錄保持不變。
 
-玩家用 `Start/Windows/Start-Launcher.cmd`。發行人員繼續用 `Start/Windows/LauncherAdmin.cmd`、`BuildRelease.cmd` 和 [CLI](../docs/Publishing.md)。玩家程序不需要相鄰的服務原始碼、發行工具或私鑰。
+玩家使用各平台的 `Start-Launcher`，營運人員使用相鄰 [VirtualRoomAdmin](../../VirtualRoomAdmin/README.md) 的 `Start-Admin`。進階發行功能可在 VirtualRoomLauncher 根目錄執行 `npm run admin` 開啟網頁發行中心，或使用 [CLI](../docs/Publishing.md)。Windows 仍可雙擊 [BuildRelease.cmd](../Start/Windows/BuildRelease.cmd) 產生玩家包。玩家程序不需要相鄰的服務原始碼、發行工具或私鑰。
 
 | 路徑 | 職責 |
 | --- | --- |

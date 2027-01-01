@@ -12,7 +12,9 @@ The console labels are in Traditional Chinese. The examples show a test catalog,
 
 ## Open the console
 
-1. Install Node.js 22.12 or later on the publishing machine. On Windows, double-click [Start/Windows/LauncherAdmin.cmd](../Start/Windows/LauncherAdmin.cmd). On Windows, macOS or Linux, run `node tools/admin.cjs` or `npm run admin` from the VirtualRoomLauncher root. The console uses Node's built-in modules.
+For routine operations, use [VirtualRoomAdmin](../../VirtualRoomAdmin/README.md) via your platform's `Start-Admin` script. This guide covers the advanced web console.
+
+1. Install Node.js 22.12 or later on the publishing machine. On Windows, macOS or Linux, run `npm run admin` or `node tools/admin.cjs` from the VirtualRoomLauncher root. The console uses Node's built-in modules.
 2. Keep the terminal open. If the browser does not open, use the full URL printed in the terminal on the same machine. It contains a session credential. Keep it private. The server listens only on `127.0.0.1`.
 3. Check the destination at the bottom of the page. The current Windows development build reads the project's `feed` and the `development` channel. Use **全部** (All) to check both `myvirtualroom` Windows builds, including delisted and archived entries. If the catalog is unexpectedly empty, check the location and restore `catalog.json`, `manifests/` and `chunks/` before publishing. Git excludes the feed.
 4. The console opens read-only. Click **選擇發行私鑰** (Choose signing key) in the lower left. Select the Ed25519 private key matching `publisher.pem`. The development picker starts in the sibling project's `MyVirtualRoom/Saved/LauncherPrivate/` if available. Keep a protected backup outside the repository, public feed and game packages. Generating a new key will not unlock an existing catalog.

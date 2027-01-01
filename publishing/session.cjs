@@ -85,6 +85,8 @@ function createPublishingSession({ root, out, key, deliveryRoot, picker }) {
       });
     return {
       games: [...entries(payload.games, true), ...entries(payload.unlisted ?? [], false)],
+      ...(config.accountServer === 'https://localhost:18443' && config.gameDelivery?.environment === 'staging'
+        && /^[a-f0-9]{64}$/.test(config.qaRevision) ? { qaRevision: config.qaRevision } : {}),
       feed, custom, remote, revision, fingerprint, platform, channel: config.channel,
       delivery: onlineOnly ? [] : policies.list(),
       zip: { onlineOnly, onlineSource, arch: process.arch, version: config.version, build: config.build,

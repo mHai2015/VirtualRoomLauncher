@@ -75,6 +75,7 @@ async function start(context) {
   }
   await win.loadURL(home);
   if (context.testAccounts) win.setTitle("VirtualRoom Launcher · TEST · 127.0.0.1:18765");
+  if (context.qaLogin) win.setTitle("VirtualRoom Launcher · Windows Docker · staging / beta");
   win.show();
   setInterval(refresh, 30 * 60 * 1000).unref();
   setInterval(() => {

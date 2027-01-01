@@ -19,7 +19,7 @@
 
 ## 圖形操作
 
-在啟動器原始碼根目錄啟動本機發行中心。預設 `Start/Windows/LauncherAdmin.cmd` 使用已設定的本機來源。若有獨立鏡像和政策，請明確指定兩者。
+在啟動器原始碼根目錄以 `npm run admin` 啟動網頁發行中心，預設使用已設定的本機來源。若有獨立鏡像和政策，請明確指定兩者。
 
 ```powershell
 node tools/admin.cjs --out D:/VRStage/PrivateFeed --delivery-root D:/VRStage/Delivery

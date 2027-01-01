@@ -2,11 +2,15 @@
 
 **P1 管理工具 / Operator desktop**　[VirtualRoomAdmin](../VirtualRoomAdmin/README.md) 整合現有發行中心與玩家維運工具，玩家端不需安裝。操作員請先核對[發行鏡像與政策目錄](../VirtualRoomAdmin/Docs/Operations.md)。
 
-**模組與入口 / Components**　[玩家端、發行工具與共用契約](publishing/README.md) · [發行中心操作](docs/DeliveryAdmin.md)。原有快捷命令、設定及發行資料路徑維持不變。
+**模組與入口 / Components**　[玩家端、發行工具與共用契約](publishing/README.md) · [發行中心操作](docs/DeliveryAdmin.md)。玩家使用 `Start-Launcher`，管理人員使用 VirtualRoomAdmin 的 `Start-Admin`。
 
 **Windows 遠端發行 / Windows remote release**　使用「發行中心 → 遠端發行」或 [P0 操作指南](docs/WindowsRemoteRelease.md) 核對私有下載、逐款 SSO、遊戲入口與發行者簽章。保留根目錄 `launcher.json` 的開發設定。The offline check never publishes or signs a release.
 
 ## 本機開發 / Local development
+
+**切換到 Windows**　Launcher 開發分支為 `dev`，詳見[各倉庫配對和驗收命令](../VirtualRoomServices/Docs/Windows-Development.md)。首次檢出可先執行 `node --test test/platform-integration.cjs`。桌面登入並同步遊戲庫還需要服務端配好 development 政策和已簽署目錄，Git 不會攜帶私有發行內容。
+
+**Mac 連接 Windows Docker 測試服**　已配置 [SSH 測試連線](../VirtualRoomServices/Docs/Mac-Docker-QA.md) 的工作區，雙擊 [Start-Launcher.command](Start/macOS/Start-Launcher.command) 直接連到測試服。使用隔離登入視窗和專屬遊戲庫。Windows x64 發行版不會出現在 Mac 的可安裝清單。保留資料與登入資訊各自獨立。若要使用下表本機開發服務，請在 Launcher 根目錄執行 `./Start/macOS/Start-Launcher.command --local`。封裝版本不讀取此設定。
 
 日常測試與遊戲共用 VirtualRoomServices 的 `http://127.0.0.1:8765`。專案首次啟動前，請依[開發及封裝](#開發及封裝)安裝鎖定的 Electron。服務與啟動器各有自己的 `Start` 目錄。
 
@@ -24,9 +28,9 @@ For source builds, start VirtualRoomServices first, then use the corresponding l
 
 跨專案測試請執行 `node --test test/platform-integration.cjs`。若系統 Python 版本較舊，可將環境變數 `VRL_PYTHON` 設成可用的 Python 3.11 以上版本完整路徑。測試根據目前作業系統和架構建立小型臨時發行檔，用獨立子程序驗證單次碼，不啟動 UE。
 
-### macOS 發行中心
+### 管理與發行
 
-雙擊 [LauncherAdmin.command](Start/macOS/LauncherAdmin.command) 會在瀏覽器開啟本機發行中心。它可使用 Node.js 22.12 以上版本，或重用本專案的 Electron。發行中心網址僅供本機使用。完成後按 Ctrl+C 關閉服務。
+從相鄰的 VirtualRoomAdmin 啟動管理桌面。macOS 雙擊 [Start-Admin.command](../VirtualRoomAdmin/Start/macOS/Start-Admin.command)，Windows 雙擊 [Start-Admin.cmd](../VirtualRoomAdmin/Start/Windows/Start-Admin.cmd)，Linux 執行 [Start-Admin.sh](../VirtualRoomAdmin/Start/Linux/Start-Admin.sh)。開啟後先核對管理目標和發行目錄。
 
 從 Git 取得的工作區沒有私人發行目錄，遊戲清單會是空的。查看狀態不需要私鑰。正式發行前請依 [發行手冊](docs/Publishing.md) 準備配對的目錄和簽署環境，請勿用臨時試玩副本發布遊戲。
 
@@ -46,7 +50,7 @@ Start the paired P1 service first. The private launcher ZIP contains no game fil
 
 1. 先啟動同層 VirtualRoomServices 的 `Start/Windows/Start-Services.cmd`，保持服務視窗開啟。預設帳戶服務為 `http://127.0.0.1:8765`，發行檔案仍由 `feed/` 提供。新建工作區請讀下方設定。
 2. 開啟新版啟動器，在系統瀏覽器註冊或登入。若目前沒有遊戲，可先免費領取 MyVirtualRoom（Windows x64 開發版），或由本機後台授予資格。
-3. 本機 `Start/Windows/Start-AccountAdmin.cmd` → 選帳戶 → **遊戲庫授權**，可預覽、限時授予、撤銷或恢復。版本上架仍由獨立發行中心負責。
+3. 在 VirtualRoomAdmin 啟動 `Start/Windows/Start-Admin.cmd`，連接本機庫後選帳戶 → **遊戲庫授權**，可預覽、限時授予、撤銷或恢復。版本上架由同一桌面的發行中心負責。
 
 Start VirtualRoomServices first. Sign in or register in the system browser, then claim a free game or ask an operator to grant access. The launcher verifies your library with the service and available builds with the publisher key. See [Platform setup and limits / 設定與限制](docs/Platform.md). The 1.0 PDF guides and older downloads predate platform sign-in.
 
@@ -68,7 +72,7 @@ VirtualRoomLauncher is a desktop launcher for Windows, macOS and Linux. Players 
 
 **一鍵產生玩家 ZIP**　Windows 雙擊 [BuildRelease.cmd](Start/Windows/BuildRelease.cmd)，或在「發行中心 → 發行 ZIP」選擇離線或連線安裝包。其他平台可執行 `npm run release`。輸出位於 `dist/releases/`。玩家須完整解壓縮。詳見[交付圖解](docs/ReleaseZIP.zh-Hant.md)與 [English release guide](docs/ReleaseZIP.en.md)。
 
-**發行人員**　在 Windows 雙擊 [LauncherAdmin.cmd](Start/Windows/LauncherAdmin.cmd)，或在專案根目錄執行 `node tools/admin.cjs`。透過本機發行中心可新增遊戲、發佈新版本、下架、遷移存檔、還原及重新上架。請先看[繁中操作圖解](docs/ReleaseAdmin.zh-Hant.md)或 [English publishing guide](docs/ReleaseAdmin.en.md)。後台需要 Node.js 22.12 以上，與玩家端分開執行。
+**進階發行功能**　需要新增遊戲、簽署新版本、下架、遷移存檔、還原及重新上架時，在 VirtualRoomLauncher 根目錄以 Node.js 22.12 以上執行 `npm run admin` 或 `node tools/admin.cjs`。網頁發行中心只在本機運行，完成後按 Ctrl+C 關閉。詳見[繁中操作圖解](docs/ReleaseAdmin.zh-Hant.md)或 [English publishing guide](docs/ReleaseAdmin.en.md)。
 
 **封存已下架遊戲**　在「已下架」選取遊戲，按「遷移存檔」，指定與 `feed` 分開的上層目錄，輸入完整遊戲 ID 確認。妥善保管專屬子資料夾及最新簽署目錄。還原時從「已封存」選擇直接含 `archive.json` 的資料夾，還原後再決定是否重新上架。玩家個人存檔不會搬移。
 
